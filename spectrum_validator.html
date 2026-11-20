@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PSM Spectrum Validator</title>
-<meta id="release" name="release" content="2026-11-04" data-build="ea91eccf">
+<meta id="release" name="release" content="2026-11-20" data-build="38731f2b">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one bench. Settings across the top, the spectrum list on the left, one large annotated
@@ -455,12 +455,12 @@ dialog.note p{margin:10px 0 0}
 </header>
 <details class="settings" id="settings"><summary data-t="interface.settings.title"></summary>
   <div class="controls">
-    <span class="ctl"><label for="thr" data-t="interface.settings.threshold"></label><button type="button" class="qmark" data-setterm="lines" data-t-label="interface.settings.threshold.explain" aria-expanded="false" aria-controls="setgloss">?</button> <input type="range" id="thr" min="0" max="30" step="0.5" value="10"><output id="thrOut" for="thr">10%</output></span>
+    <span class="ctl"><label for="thr" data-t="interface.settings.threshold"></label><button type="button" class="qmark" data-setterm="lines" data-t-label="interface.settings.threshold.explain" aria-expanded="false" aria-controls="setgloss">?</button> <input type="range" id="thr" min="0" max="30" step="0.5" value="5"><output id="thrOut" for="thr">5%</output></span>
     <span class="ctl"><label for="prom" data-t="interface.settings.prominent"></label><button type="button" class="qmark" data-setterm="lines" data-t-label="interface.settings.prominent.explain" aria-expanded="false" aria-controls="setgloss">?</button> <input type="number" id="prom" min="1" max="100" step="1" value="20"> <span data-t="interface.settings.prominent.unit"></span></span>
     <label class="ctl" for="nearly"><span data-t="interface.settings.nearly"></span> <input type="number" id="nearly" min="1" max="100" step="1" value="80"> <span data-t="interface.settings.nearly.unit"></span></label>
     <label class="ctl" for="covMode"><span data-t="interface.settings.coverage"></span> <select id="covMode"></select></label>
     <label class="ctl" for="major"><span data-t="interface.settings.major"></span> <input type="number" id="major" min="1" max="99" step="1" value="3"> <span data-t="interface.settings.major.unit"></span></label>
-    <span class="ctl"><label for="tol" data-t="interface.settings.tolerance"></label><button type="button" class="qmark" data-setterm="tolerance" data-t-label="interface.settings.tolerance.explain" aria-expanded="false" aria-controls="setgloss">?</button> <input type="number" id="tol" min="0.001" step="any" value="20">
+    <span class="ctl"><label for="tol" data-t="interface.settings.tolerance"></label><button type="button" class="qmark" data-setterm="tolerance" data-t-label="interface.settings.tolerance.explain" aria-expanded="false" aria-controls="setgloss">?</button> <input type="number" id="tol" min="0.0001" step="any" value="20">
       <select id="tolUnit" data-t-label="interface.settings.tolerance.unit"><option value="ppm" data-t="interface.settings.tolerance.ppm"></option><option value="Da" data-t="interface.settings.tolerance.da"></option></select></span>
   </div>
   <section id="setgloss" class="setgloss" aria-live="polite" hidden></section>
@@ -1735,7 +1735,9 @@ letters {letters}
 
 Each answer's statement follows its question's short name, the answers separated by
 semicolons, so the parts of one statement, the coverage statements or the gap explanations picked,
-are joined by this entry instead of the reply's: `{b}` added to `{a}`.
+are joined by this entry instead of the reply's: `{b}` added to `{a}`. Inside a statement each
+backslash and semicolon is written after a backslash, so an expert's own words can hold either
+and validate_compare still finds where each answer's statement ends.
 
 ## export.statements.and
 {a} and {b}
@@ -1769,13 +1771,19 @@ none
 
 # The Own words column
 
-The last column, after the Isobaric caution, as Rytis set it on 2026-11-02, so every other
-keeps its place: each prominent ion explained in the person's own words, for model training,
+The column after the Isobaric caution, as Rytis set it on 2026-11-02, so every other keeps
+its place: each prominent ion explained in the person's own words, for model training,
 `{ion}` its name and `{words}` the words, several joined by semicolons, and empty where none
-is.
+is. It was the last column until 2026-11-04, when the Validator build column came after it.
 
 ## export.own.item
 {ion}: {words}
+
+# The Validator build column
+
+The last column, after Own words, as Rytis added it on 2026-11-04 so an expert's file names
+the model that judged it: the 8-character build hash of the page's release stamp, the same in
+every row.
 
 # The Major gap cleavages column
 
@@ -1855,8 +1863,8 @@ Good explanations
 
 ## glossary.good.body
 **Yes** - **both** hold: no peak at or above the *prominent* line is unannotated, and in a
-peptide ending in K or R the *y* ion starting at each proline is **more intense** than its
-neighbours. In one starting with K, R or H instead, the same holds for the *b* ion ending
+peptide ending in K or R the *y* ion starting at each proline is **seen** and **more intense**
+than its neighbours. In one starting with K, R or H instead, the same holds for the *b* ion ending
 before each proline.
 
 **b2 and a2** - strong ones count **in favour**, but are never required.
@@ -1901,7 +1909,7 @@ Base peak threshold and the prominent line
 ## glossary.lines.body
 **Base peak threshold** (*threshold*) - the signal **below** it is considered as background noise. The tallest peak in the spectrum is automatically set to 100% base peak.
 
-**Prominent threshold** (*prominent*) - a peak **above** it counts as prominent: one unannotated peak there is enough for *extra peaks*, and *peaks in the gaps* looks only at peaks above it. Often one of the most prominent ions is a *y* ion that begins at a proline (P).
+**Prominent threshold** (*prominent*) - a peak at or **above** it counts as prominent: one unannotated peak there is enough for *extra peaks*, and *peaks in the gaps* looks only at peaks at or above it. Often one of the most prominent ions is a *y* ion that begins at a proline (P).
 
 ## glossary.tolerance.title
 Fragment tolerance
@@ -2032,8 +2040,9 @@ its TITLE tells apart.
 
 ## info.list.launcher
 **From FragPipe** - the launcher's `scripts/python/export_mgf.py` writes both files from a
-results directory: `--match 'label=novel\b'` for spectra and
-`--match 'label=housekeeping_sanity\b' --per-protein 50` for controls.
+results directory: `--match 'label=novel\b'` for spectra and, where the database labels its
+control proteins `housekeeping_sanity`, `--match 'label=housekeeping_sanity\b' --per-protein 50`
+for controls; match the label your database gives them.
 
 # The small example
 
@@ -2050,6 +2059,7 @@ ion, both keeping its Good verdict; examples 6 and 8 each gained an unannotated 
 their isobaric caution on show. When Rytis moved the base peak threshold from 5% to 10% on
 2026-11-03, those three unannotated peaks were each raised by the same 5 points, so example
 2's stays above the threshold for its Good verdict and examples 6 and 8 keep their cautions.
+They stayed raised when he set the threshold back to 5% on 2026-11-20, as they hold at either.
 
 ## info.example.button
 Download small example
@@ -2342,16 +2352,38 @@ not started
 
 # The line under the peptide
 
-Only a problem with the record, since Rytis took the record's facts out of this line on
+A problem with the record, since Rytis took the record's facts out of this line on
 2026-11-02: a PEPMASS that cannot confirm the peptide, or one that does not fit it, `{mz}`
-being the precursor m/z and `{ppm}` its distance from the peptide in ppm. The reader's own
-warnings on the record, such as a charge it inferred, model.mgf.* in model.md, follow.
+being the precursor m/z and `{ppm}` its distance from the peptide in ppm, and `{source}` the
+column it came from where the record names one in PEPMASS_SOURCE, as export_mgf does when it
+is not the calibrated m/z. The reader's own warnings on the record, such as a charge it
+inferred, model.mgf.* in model.md, follow. Then, since 2026-11-18, the marks export_mgf
+writes, each only where the record carries it: RANK, SCAN_BEST_PEPTIDE,
+SCAN_BEST_HYPERSCORE, SCAN_BEST_RANK and MATCHED_IN, each value as the record gives it.
 
 ## interface.head.precursor.calculated
 PEPMASS is the calculated m/z, not a measured one, so it cannot confirm the peptide
 
 ## interface.head.precursor.off
 precursor m/z {mz} is {ppm} ppm from this peptide; the annotation is probably wrong
+
+## interface.head.precursor.off.source
+precursor m/z {mz}, the record's {source}, is {ppm} ppm from this peptide; the annotation is probably wrong
+
+## interface.head.rank
+rank {rank} of its scan
+
+## interface.head.best.peptide
+the scan's best peptide {peptide}
+
+## interface.head.best.hyperscore
+the scan's best hyperscore {score}
+
+## interface.head.best.rank
+the scan's best at rank {rank}
+
+## interface.head.matched
+matched in {where}
 
 # The plot
 
@@ -2895,8 +2927,8 @@ when that is higher; `{n}` counts the peaks at or above it and `{bad}` the unann
 among them, an ion's isotopes going with it. A Yes rests on the proline y ions that stand out
 and the three most intense prominent peaks, each named by the ion entries with its
 explanations, and shows the b2 and a2 ions beside them; a No on each
-unannotated prominent peak, by the unexplained entry, and each proline y ion that is not
-more intense than a neighbour.
+unannotated prominent peak, by the unexplained entry, and each proline y ion that is missing
+or not more intense than a neighbour.
 
 ## model.q3.yes
 Every peak at or above the prominent line of {pct}% is an annotated ion, {n} in all.
@@ -2904,14 +2936,8 @@ Every peak at or above the prominent line of {pct}% is an annotated ion, {n} in 
 ## model.q3.bad
 {bad} of the {n} peaks at or above the prominent line of {pct}% {bad|is|are} unannotated.
 
-## model.q3.none
-No peak reaches the prominent line.
-
 ## model.q3.unexplained
 m/z {mz} at {rel} of the base peak: no ion type the model knows fits
-
-## model.q3.none.note
-no peak reaches the prominent line
 
 # What the prolines show (q3)
 
@@ -2920,7 +2946,7 @@ b entries below for one starting with K, R or H instead, where the paper swaps b
 the b ion that ends just before each proline is judged; a proline at residue 2 makes that
 ion b1, which the first entries excuse unless the N terminus is modified. `{n}` counts
 the prolines after the first residue whose y ion the record can hold, `{k}` those whose y ion
-is not more intense than a neighbour, or, in the excused entry, those whose y ion falls where
+is missing or not more intense than a neighbour, or, in the excused entry, those whose y ion falls where
 the record cannot hold it. In the notes `{ion}` is the y ion that starts at `{proline}`, such as
 P6, `{mz}` its m/z and `{rel}` its share of the base peak; `{neighbours}` names the
 neighbouring y ions, each by the neighbour entry and joined by the and entry, `{n}` of them,
@@ -2930,7 +2956,7 @@ and `{pct}` is the threshold.
 {n|The y ion that starts at the proline is|Each of the y ions that start at the prolines is} more intense than its neighbouring y ions.
 
 ## model.q3.proline.weak
-{k} of the {n} y ions that start at a proline {k|is|are} not more intense than a neighbouring y ion.
+{k} of the {n} y ions that start at a proline {k|is|are} missing or not more intense than a neighbouring y ion.
 
 ## model.q3.proline.excused
 {k} {k|proline's|prolines'} y {k|ion falls|ions fall} outside the recorded m/z range or within the precursor window, so {k|it is|they are} excused.
@@ -2956,6 +2982,9 @@ The peptide neither ends in K or R nor starts with K, R or H, so its proline ion
 ## model.q3.proline.missing.note
 {ion}, which would start at {proline}, is not seen at or above the threshold of {pct}%, while {neighbours} {n|is|are}
 
+## model.q3.proline.missing.alone.note
+{ion}, which would start at {proline}, is not seen at or above the threshold of {pct}%, though the record could hold it
+
 ## model.q3.proline.unseen.note
 {ion}, which would start at {proline}, falls outside the recorded m/z range or within the precursor window, so it is excused
 
@@ -2963,7 +2992,7 @@ The peptide neither ends in K or R nor starts with K, R or H, so its proline ion
 {n|The b ion that ends just before the proline is|Each of the b ions that end just before the prolines is} more intense than its neighbouring b ions.
 
 ## model.q3.proline.b.weak
-{k} of the {n} b ions that end just before a proline {k|is|are} not more intense than a neighbouring b ion.
+{k} of the {n} b ions that end just before a proline {k|is|are} missing or not more intense than a neighbouring b ion.
 
 ## model.q3.proline.b.excused
 {k} {k|proline's|prolines'} b {k|ion falls|ions fall} outside the recorded m/z range or within the precursor window, so {k|it is|they are} excused.
@@ -2979,6 +3008,9 @@ The peptide neither ends in K or R nor starts with K, R or H, so its proline ion
 
 ## model.q3.proline.b.missing.note
 {ion}, which would end just before {proline}, is not seen at or above the threshold of {pct}%, while {neighbours} {n|is|are}
+
+## model.q3.proline.b.missing.alone.note
+{ion}, which would end just before {proline}, is not seen at or above the threshold of {pct}%, though the record could hold it
 
 ## model.q3.proline.b.unseen.note
 {ion}, which would end just before {proline}, falls outside the recorded m/z range or within the precursor window, so it is excused
@@ -3603,6 +3635,15 @@ The record has no SEQ= line, so there is no peptide to check the spectrum agains
 ## model.mgf.nointensity
 The record's {n} peak lines carry no intensity.
 
+## model.mgf.nointensity.some
+{n} of the record's peak lines carry no intensity, so it is not judged on part of its peaks.
+
+## model.mgf.unreadable
+{n} of the record's peak lines do not read as an m/z and an intensity, the first "{line}", so it is not judged on part of its peaks.
+
+## model.mgf.unreadable.comma
+{n} of the record's peak lines do not read, the first "{line}": a comma as the decimal mark, which MGF does not use.
+
 ## model.mgf.nopeaks
 The record has no peak with a positive intensity.
 
@@ -3625,6 +3666,9 @@ charge {charge}+ inferred from PEPMASS
 
 ## model.mgf.charge.unsettled
 CHARGE lists {listed} and PEPMASS does not settle which one applies.
+
+## model.mgf.charge.negative
+CHARGE={charge} is negative; the model reads positive-mode spectra only.
 
 ## model.mgf.charge.none
 The record has no CHARGE= line and the precursor m/z does not settle one.
@@ -4077,6 +4121,15 @@ each. The verdict itself does not change.
 ## reply.verdict.mods
 Caution: {k} mass modifications beyond the common fixed and chemical ones, {others}. The paper asks that modifications be kept to a minimum; the verdict is the same either way.
 
+# The contamination caution, on the verdict card
+
+A line under the comparison, only when the walk ends at `{verdict}`, Good but some
+contamination, by a No on peaks beyond the end and the model's extra-peaks rule finds none:
+that path never asks about extra peaks. The verdict does not change.
+
+## reply.verdict.contam
+Caution: this path reaches {verdict} without asking about extra peaks, and the model's extra-peaks rule finds none here. The verdict is the flowchart's either way.
+
 # Under the verdict
 
 The first two when your answers were judged at different settings, with `{settings}` the
@@ -4147,7 +4200,10 @@ the first residue, against neighbours that do not themselves start at a proline;
 record cannot hold excused, and b1 excused unless the N terminus is modified; and strong b2
 and a2 ions counting in favour but never required. Gap explanations have no y1 counterpart
 to the first bond: b1 is rarely seen because of its own instability, and the paper's (vi)
-is about that ion, not a rule of the tryptic-like pattern to mirror at the C terminus.
+is about that ion, not a rule of the tryptic-like pattern to mirror at the C terminus. A
+peak goes with an ion as its 13C isotope one or two steps over the ion's charge above it,
+no taller than the ion, or than the averagine ratio at a heavy ion's mass allows, and two
+steps up only where the peak one step up is seen.
 
 ## rules.coverage
 **Coverage** - *Yes* when {rule}, under the [*{reading}*](#setting-covMode) reading.
@@ -4158,8 +4214,8 @@ ions, between its two flanking ions, with a mass defect **between** theirs.
 
 ## rules.prominent
 **Prominent ions** - *Yes* when **no** peak at or above the prominent line is unannotated
-and, in a peptide ending in K or R, the *y* ion starting at each proline is **more intense**
-than its neighbouring *y* ions. In one starting with K, R or H instead, the same holds for
+and, in a peptide ending in K or R, the *y* ion starting at each proline is **seen** and **more
+intense** than its neighbouring *y* ions. In one starting with K, R or H instead, the same holds for
 the *b* ion ending before each proline.
 
 ## rules.extra
@@ -4371,7 +4427,7 @@ function txb(key, vals = {}, put = textEsc) {
 const MASS = Object.freeze({PROTON: 1.00727646677, H2O: 18.0105646837, NH3: 17.0265491015,
   CO: 27.9949146221, C13: 1.0033548378, H3PO4: 97.9768955, HPO3: 79.9663304,
   CH3SOH: 63.9982859, OX: 15.9949146});
-// Same monoisotopic residue masses as scripts/python/report_spectra.py; C is unmodified, so
+// Same monoisotopic residue masses as scripts/python/psm_spectrum.py's AA; C is unmodified, so
 // carbamidomethylation must be written as C[+57.0215].
 const AA = Object.freeze({G: 57.02146, A: 71.03711, S: 87.03203, P: 97.05276, V: 99.06841,
   T: 101.04768, C: 103.00919, L: 113.08406, I: 113.08406, N: 114.04293, D: 115.02694,
@@ -4393,8 +4449,9 @@ const REPORTERS = [["126", 126.127726], ["127N", 127.124761], ["127C", 127.13108
   ["134N", 134.148245], ["134C", 134.154565], ["135N", 135.151600]];
 const TMT_TAGS = [[229.162932, 11], [304.207146, 18]];
 
-// The base peak threshold is the lab's practice, 10%, as Rytis set it on 2026-11-03; it was 5% before.
-const DEFAULTS = Object.freeze({thresholdPct: 10, prominentPct: 20, tol: 20, tolUnit: "ppm", nearlyPct: 80, coverMode: "combined",
+// The base peak threshold is 5%, as Rytis set it back on 2026-11-20: the 10% he set on 2026-11-03 raised the
+// false positives among 5,422 housekeeping-control PSMs from 1,675 to 2,751.
+const DEFAULTS = Object.freeze({thresholdPct: 5, prominentPct: 20, tol: 20, tolUnit: "ppm", nearlyPct: 80, coverMode: "combined",
   majorGap: 3});  // consecutive cleavages with no b or y ion that make a gap major, capped at n-1
 // How the coverage question reads "nearly complete", least to most strict, as Rytis set them out on 2026-10-28; the
 // paper's tryptic pattern, a fourth, went on 2026-11-02. Each implies the one before it, since a bond either series
@@ -4412,6 +4469,7 @@ const RULE = Object.freeze({
   topIons: 3,            // the most intense peaks a prominent-ions Yes rests on, and what each Select top marks
   profileGap: 0.02,      // m/z; neighbouring points closer than this in most of a record mean profile data
   profileShare: 0.3,
+  isotopeMax: 1,        // the most an isotope peak may outweigh its parent where averagine expects it lighter
 });
 
 const FLOW = Object.freeze({
@@ -4471,7 +4529,10 @@ function parseSeq(text) {
   let s = String(text).trim(), charge = null;
   const cs = s.match(/\/(\d+)$/);
   if (cs) { charge = +cs[1]; s = s.slice(0, cs.index); }
-  s = s.replace(/^[A-Z-]\./, "").replace(/\.[A-Z-]$/, "");
+  // Flanking residues only as a pair, K.PEPTIDE.R: until the 2026-11-11 audit each side was stripped alone, so a stray
+  // dot in PEPTIDE.K dropped the K without a word. A lone dot is now unreadable.
+  const flanked = s.match(/^[A-Z-]\.(.+)\.[A-Z-]$/);
+  if (flanked) s = flanked[1];
   const tok = /\s+|\[([^\]]*)\]|([+-]\d+(?:\.\d+)?)|(-)|([A-Z])/y;
   const aa = [], res = [];
   let nterm = 0, cterm = 0, cSide = false, i = 0;
@@ -4535,6 +4596,13 @@ function precursorFit(pep, z, pepmass) {
   return best;
 }
 
+// How near a PEPMASS must lie to its peptide to fit it, in ppm at the best isotope error: the one line for the charge a
+// record's precursor settles and for the warning under the peptide. Until the 2026-11-11 audit the warning read the
+// fragment tolerance instead, so setting that to 10 ppm called a precursor 15 ppm off probably wrong, and a wide
+// tolerance in Da let one 100 ppm off pass in silence.
+const PRECURSOR_FIT_PPM = 20;
+const precursorFits = (pep, z, pepmass) => Math.abs(precursorFit(pep, z, pepmass).ppm) <= PRECURSOR_FIT_PPM;
+
 /** MGF records. Parameters outside any record are defaults for every record, as the format
  *  allows; a record cut off by the end of the file is kept and marked, never dropped. */
 function parseMgf(text) {
@@ -4545,19 +4613,37 @@ function parseMgf(text) {
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || "#;!".includes(line[0])) continue;
-    if (line === "BEGIN IONS") { if (cur) close(tx("model.mgf.cut.next")); cur = {params: {}, peaks: [], noInt: 0}; continue; }
+    if (line === "BEGIN IONS") { if (cur) close(tx("model.mgf.cut.next")); cur = {params: {}, peaks: [], noInt: 0, bad: []}; continue; }
     if (line === "END IONS") { if (cur) close(); continue; }
     const eq = line.indexOf("=");
     if (eq > 0 && /^[A-Za-z_]/.test(line)) { (cur ? cur.params : globals)[line.slice(0, eq).trim().toUpperCase()] = line.slice(eq + 1).trim(); continue; }
     if (!cur) continue;
+    // A line of m/z alone counts as a peak without intensity; any other line that reads as no peak is kept to be named.
     const f = line.split(/\s+/), mz = Number(f[0]), it = Number(f[1]);
-    if (!Number.isFinite(mz)) continue;
-    if (!Number.isFinite(it)) { cur.noInt++; continue; }
+    if (Number.isFinite(mz) && f.length === 1) { cur.noInt++; continue; }
+    if (!Number.isFinite(mz) || !Number.isFinite(it)) { cur.bad.push(line); continue; }
     if (it > 0) cur.peaks.push([mz, it]);
   }
   if (cur) close(tx("model.mgf.cut.end"));
   return out;
 }
+
+/* ---------- the CSV export's cells ----------
+   Written here, with no DOM, so a test can run the writer headless; scripts/python/validate_compare.py holds the one
+   inverse of each, _unguard and _unescape, and tests/test_validate_compare.py writes through these and reads back. */
+// One CSV field: quoted when it holds a comma, a quote or a line break, and kept as text when a spreadsheet would read it
+// as a formula, since a title comes from whoever wrote the MGF. A value that already starts with an apostrophe gets one
+// too, so stripping one apostrophe before =, +, -, @ or ' gives back every value; until the 2026-11-18 fix a title
+// '=x came back as =x and lost its spectrum.
+const csvField = x => {
+  let v = String(x);
+  if (/^[=+\-@']/.test(v) && !Number.isFinite(Number(v))) v = `'${v}`;
+  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+};
+const csvLine = cells => cells.map(csvField).join(",");
+// The User statements cell: each question's short name, then its statement with \ and ; escaped by a backslash, the
+// questions separated by "; ". Unescaped, an expert's own words holding "; coverage: " read back as a second question.
+const statementsCell = said => said.map(([short, text]) => `${short}: ${String(text).replace(/[\\;]/g, "\\$&")}`).join("; ");
 
 function profileShare(mz) {
   if (mz.length < 20) return 0;
@@ -4575,17 +4661,23 @@ function finishRecord(r, idx, globals = {}) {
   const fail = msg => { spec.error = msg; return spec; };
   if (r.truncated !== undefined) return fail(tx("model.mgf.incomplete", {why: r.truncated}));
   if (!spec.seqText) return fail(tx("model.mgf.noseq"));
+  // A record is judged on all its peaks or not at all: until the 2026-11-11 audit an unreadable peak line among readable
+  // ones was dropped unannounced, and a file with a comma as its decimal mark was called one with no intensity.
+  if (r.bad.length) return fail(tx(/^[+-]?\d+,\d/.test(r.bad[0]) ? "model.mgf.unreadable.comma" : "model.mgf.unreadable", {n: r.bad.length, line: r.bad[0]}));
+  if (r.noInt && r.peaks.length) return fail(tx("model.mgf.nointensity.some", {n: r.noInt}));
   if (!spec.mz.length) return fail(r.noInt ? tx("model.mgf.nointensity", {n: r.noInt}) : tx("model.mgf.nopeaks"));
   const prof = profileShare(spec.mz);
   if (prof > RULE.profileShare) return fail(tx("model.mgf.profile", {share: pctTxt(prof), gap: RULE.profileGap}));
   try { spec.pep = parseSeq(spec.seqText); } catch (e) { return fail(e.message); }
-  let listed = (p.CHARGE || "").match(/\d+/g) || [];
-  listed = listed.map(Number).filter(z => z > 0);
+  // Each listed charge with its sign, once: until the 2026-11-11 audit 2- read as 2+, and "2+, 2+" was refused as two.
+  const signed = [...(p.CHARGE || "").matchAll(/([+-]?)(\d+)([+-]?)/g)];
+  if (signed.some(m => m[1] === "-" || m[3] === "-")) return fail(tx("model.mgf.charge.negative", {charge: p.CHARGE}));
+  let listed = [...new Set(signed.map(m => Number(m[2])).filter(z => z > 0))];
   if (!listed.length && spec.pep.charge) listed = [spec.pep.charge];
   if (listed.length === 1) { spec.charge = listed[0]; return spec; }
   // Several charges, or none: keep the one the precursor m/z fits, and only if exactly one does.
   const pool = listed.length ? listed : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const fits = Number.isFinite(spec.pepmass) ? pool.filter(z => Math.abs(precursorFit(spec.pep, z, spec.pepmass).ppm) <= 20) : [];
+  const fits = Number.isFinite(spec.pepmass) ? pool.filter(z => precursorFits(spec.pep, z, spec.pepmass)) : [];
   if (fits.length === 1) {
     spec.charge = fits[0];
     spec.warnings.push(listed.length ? tx("model.mgf.charge.fits", {listed: listed.join(", "), charge: fits[0]}) : tx("model.mgf.charge.inferred", {charge: fits[0]}));
@@ -4676,14 +4768,30 @@ function theoreticalIons(pep, z) {
     for (const [name, mz] of REPORTERS.slice(0, plex)) ions.push({mz, kind: "rep", label: `TMT ${name}`, site: 0, z: 1, prio: 2, pos: null});
   }
   ions.sort((u, v) => u.mz - v.mz);
-  return {ions, M, n, pre, zmax};
+  return {ions, M, pre, zmax};
 }
+/** The charges the model matches a series' b or y ions at, as theoreticalIons builds them: 1..zmax, and y at 2+ besides
+ *  from a doubly charged precursor. The one definition every rule that asks where such an ion falls reads, since the
+ *  2026-11-11 audit found runSpans with a loop of its own that left y at 2+ out; the self-test holds it to the ions. */
+const fragmentCharges = (D, series) => Array.from({length: series === "y" && D.z === 2 ? 2 : D.T.zmax}, (_, c) => c + 1);
 
 function nearestIndex(xs, x) {
   let lo = 0, hi = xs.length - 1;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (xs[mid] < x) lo = mid + 1; else hi = mid; }
   if (lo > 0 && Math.abs(xs[lo - 1] - x) < Math.abs(xs[lo] - x)) lo--;
   return lo;
+}
+
+// The isotopes expected per Da of an averagine peptide, C4.9384 H7.7583 N1.3577 O1.4773 S0.0417 per 111.1254 Da (Senko
+// 1995), at IUPAC abundances of 13C, 2H, 15N, 17O and 33S: the Poisson mean of an envelope, so M+1 is this times the
+// mass over M, and M+2 half its square.
+const AVERAGINE_ISO_PER_DA = 0.00054135;
+/** How many times its parent at m/z mz and charge c a peak k 13C steps above may weigh and still be its isotope: the
+ *  averagine ratio at the parent's mass, or RULE.isotopeMax where that is more. Until the 2026-11-11 audit it was 2
+ *  at any mass, so a peak twice a 300 Da ion's height, where a 13C peak is a sixth of it, went with the ion. */
+function isotopeCap(mz, c, k) {
+  const lambda = (mz - MASS.PROTON) * c * AVERAGINE_ISO_PER_DA;
+  return Math.max(RULE.isotopeMax, k === 1 ? lambda : lambda * lambda / 2);
 }
 
 /** Label peaks. Order matters and the self-test pins it: threshold first, then ion matching,
@@ -4693,30 +4801,61 @@ function annotatePeaks(spec, T, cfg) {
   const peaks = spec.mz.map((mz, i) => {
     // Divided first: the ratio is at most 1, so it cannot overflow as 100 * 1.5e308 would.
     const rel = base ? spec.int[i] / base * 100 : 0;
-    return {i, mz, int: spec.int[i], rel, above: spec.int[i] > 0 && atLeast({rel}, cfg.thresholdPct), ion: null, kind: "none", label: "", isoOf: null, explained: false};
+    return {i, mz, int: spec.int[i], rel, above: spec.int[i] > 0 && atLeast({rel}, cfg.thresholdPct), ion: null, kind: "none", label: "", isoOf: null, isoZ: null, explained: false};
   });
+  // Each ion labels one peak and each peak takes one ion: every pair within the tolerance, taken by the ion's priority and
+  // then by nearness, so a peak gets the lowest-priority ion it can, and of the peaks one ion could label, the nearest
+  // has it. Until the 2026-11-11 audit each peak chose alone, so at a tolerance of 0.5 Da five peaks round one y5 were
+  // all y5 and all explained.
+  const pairs = [];
   let lo = 0;
   for (const p of peaks) {
     if (!p.above) continue;
     const tol = tolDa(p.mz, cfg);
     while (lo < T.ions.length && T.ions[lo].mz < p.mz - tol) lo++;
-    let best = null;
-    for (let j = lo; j < T.ions.length && T.ions[j].mz <= p.mz + tol; j++) {
-      const ion = T.ions[j];
-      if (!best || ion.prio < best.prio || (ion.prio === best.prio && Math.abs(ion.mz - p.mz) < Math.abs(best.mz - p.mz))) best = ion;
-    }
-    if (best) Object.assign(p, {ion: best, kind: best.kind, label: best.label, explained: true});
+    for (let j = lo; j < T.ions.length && T.ions[j].mz <= p.mz + tol; j++) pairs.push({p, j, d: Math.abs(T.ions[j].mz - p.mz)});
   }
+  pairs.sort((u, v) => T.ions[u.j].prio - T.ions[v.j].prio || u.d - v.d);
+  const labelled = new Set();
+  for (const {p, j} of pairs) {
+    if (p.ion || labelled.has(j)) continue;
+    labelled.add(j);
+    Object.assign(p, {ion: T.ions[j], kind: T.ions[j].kind, label: T.ions[j].label, explained: true});
+  }
+  // The peak p would be an isotope k 13C steps above, at charge c: of the peaks below it within the tolerance of `want`,
+  // the nearest that is seen and that p does not outweigh beyond isotopeCap. Every peak in the window is tried, as every ion in it is for a match:
+  // until the 2026-11-11 audit only the nearest was, so a small peak under the threshold beside the parent hid it.
+  const parentOf = (p, want, tol, c, k) => {
+    let best = null;
+    for (let j = nearestIndex(spec.mz, want - tol); j < p.i && spec.mz[j] <= want + tol; j++) {
+      const q = peaks[j];
+      if (q.mz < want - tol || !q.above || p.int > isotopeCap(q.mz, c, k) * q.int) continue;
+      // An envelope has one charge: its ion's where the ion is annotated, and the charge its first isotope peak was
+      // linked at once it has one. Until the 2026-11-11 audit only the ion's own charge was held to, so a peak half a
+      // 13C step past a 1+ ion's isotope was taken into that ion's envelope and explained by it.
+      if ((q.ion && q.ion.z !== c) || (q.isoOf !== null && q.isoZ !== c)) continue;
+      if (!best || Math.abs(q.mz - want) < Math.abs(best.mz - want)) best = q;
+    }
+    return best;
+  };
+  // Whether a peak is seen within tol of m/z want.
+  const seenAt = (want, tol) => {
+    for (let j = nearestIndex(spec.mz, want - tol); j < spec.mz.length && spec.mz[j] <= want + tol; j++) if (spec.mz[j] >= want - tol && peaks[j].above) return true;
+    return false;
+  };
   for (const p of peaks) {
     if (!p.above || p.ion) continue;
     const tol = tolDa(p.mz, cfg);
     search: for (let k = 1; k <= 2; k++) {
       for (let c = 1; c <= z; c++) {
-        const want = p.mz - k * MASS.C13 / c, q = peaks[nearestIndex(spec.mz, want)];
-        if (q.i >= p.i || !q.above || Math.abs(q.mz - want) > tol || p.int > 2 * q.int) continue;
-        if (q.ion && q.ion.z !== c) continue;
+        // An M+2 is linked to its ion only where its M+1 is seen, as Rytis decided on 2026-11-18 (D-F59): a peak two 13C
+        // steps above an ion with nothing seen between is no envelope.
+        if (k === 2 && !seenAt(p.mz - MASS.C13 / c, tol)) continue;
+        const q = parentOf(p, p.mz - k * MASS.C13 / c, tol, c, k);
+        if (!q) continue;
         const root = q.isoOf !== null ? q.isoOf : q.i;
         p.isoOf = root;
+        p.isoZ = c;
         p.explained = peaks[root].explained;
         if (p.explained) { p.kind = "iso"; p.label = tx("model.isotope", {ion: peaks[root].label}); }
         break search;
@@ -4774,9 +4913,9 @@ function derive(spec, cfg) {
   const byMz = byPeaks.map(p => p.mz);
   const lastBy = byPeaks.length ? byPeaks.reduce((u, v) => (v.mz > u.mz ? v : u)) : null;
   const D = {spec, cfg, pep, aa, n, z, T, peaks, base, B1, Y1, covered, bCov, yCov, siteHits, runs, byPeaks, lastBy,
-    nCovered: covered.filter(Boolean).length, majorAt: Math.min(cfg.majorGap, n - 1),
+    majorAt: Math.min(cfg.majorGap, n - 1),
     annLo: byMz.length ? Math.min(...byMz) : null, annHi: byMz.length ? Math.max(...byMz) : null,
-    mzMin: spec.mz[0], mzMax: spec.mz[spec.mz.length - 1], precMz: (T.M + z * MASS.PROTON) / z,
+    mzMin: spec.mz[0], mzMax: spec.mz[spec.mz.length - 1], precMz: (T.M + z * MASS.PROTON) / z, mh: T.M + MASS.PROTON,
     unexplained: peaks.filter(unannotated).sort((u, v) => v.int - u.int)};
   D.gaps = seriesGaps(D);
   return D;
@@ -4824,9 +4963,9 @@ function isobaricPairs(pep) {
 /** The ions an alternative pair at residue i would make at the bond between its two residues, each {label, mz}: its b
  *  ion and its y ion, numbered in the longer peptide, at the charges the model fragments at, as seriesGaps reads them. */
 function isobaricInnerIons(D, i, q) {
-  const out = [], bz = Math.max(D.T.zmax, 1), yz = Math.max(D.T.zmax, D.z === 2 ? 2 : 1);
-  for (let c = 1; c <= bz; c++) out.push({label: `b${i + 1}${c > 1 ? supCharge(c) : ""}`, mz: atCharge(D.B1[i] + q.m[0], c)});
-  for (let c = 1; c <= yz; c++) out.push({label: `y${D.n - i}${c > 1 ? supCharge(c) : ""}`, mz: atCharge(D.Y1[D.n - i - 1] + q.m[1], c)});
+  const out = [];
+  for (const c of fragmentCharges(D, "b")) out.push({label: `b${i + 1}${c > 1 ? supCharge(c) : ""}`, mz: atCharge(D.B1[i] + q.m[0], c)});
+  for (const c of fragmentCharges(D, "y")) out.push({label: `y${D.n - i}${c > 1 ? supCharge(c) : ""}`, mz: atCharge(D.Y1[D.n - i - 1] + q.m[1], c)});
   return out;
 }
 /** The isobaric cautions of a reading, none of which changes an answer. A pair: two neighbouring residues that weigh one
@@ -4868,7 +5007,7 @@ const isobaricText = D => { const C = isobaricCautions(D); return C.length ? tx(
  *  ions, the lighter `lo` and the heavier `hi`, with their [M+H]+ mass and its mass defect, the mass less the nominal
  *  mass the ion's residues and ends give. A residue's nominal mass is its mass rounded, modified residues included, so
  *  the defects are exact for the proposed peptide and never wrap past a whole dalton. The charges are those the model
- *  fragments at: b to 1..zmax, y to 1..zmax and to 2+ besides from a doubly charged precursor, as theoreticalIons. */
+ *  fragments at, fragmentCharges. */
 function seriesGaps(D) {
   const {n, pep, B1, Y1} = D, nom = [0];
   for (const r of pep.res) nom.push(nom[nom.length - 1] + Math.round(r));
@@ -4877,7 +5016,7 @@ function seriesGaps(D) {
   const out = [];
   for (const s of ["b", "y"]) {
     const bonds = [...bondSet(s === "b" ? D.bCov : D.yCov)].sort((u, v) => u - v);
-    const charges = Array.from({length: Math.max(D.T.zmax, s === "y" && D.z === 2 ? 2 : 1)}, (_, c) => c + 1);
+    const charges = fragmentCharges(D, s);
     for (let j = 1; j < bonds.length; j++) {
       const [k1, k2] = [bonds[j - 1], bonds[j]];
       if (k2 - k1 < 2) continue;
@@ -4930,27 +5069,30 @@ const gapEv = (D, r, frame = note => note, soft = false) => {
   const g = gapPlace(r.k1, r.k2, "all", observedIons(D));
   return Object.assign(regionEv(runSpans(D, r.k1, r.k2), frame(gapNote(D, g, "all", tx("model.lead.all"))), r.len, soft), {bonds: [r.k1, r.k2], series: "all", ...g});
 };
-/** Where the missing b and y ions of a gap would fall, at every fragment charge the model uses;
+/** Where the missing b and y ions of a gap would fall, at every fragment charge the model uses, fragmentCharges;
  *  only one series' when `series` is "b" or "y". */
 function runSpans(D, k1, k2, series = "all") {
-  const spans = [], top = D.Y1[D.n];
-  for (let c = 1; c <= D.T.zmax; c++) {
-    if (series !== "y") spans.push([atCharge(D.B1[k1 - 1], c), atCharge(D.B1[k2 + 1], c)]);
-    if (series !== "b") spans.push([atCharge(D.Y1[D.n - k2 - 1], c), atCharge(D.Y1[D.n - k1 + 1], c)]);
+  const spans = [], top = D.mh, bz = fragmentCharges(D, "b"), yz = fragmentCharges(D, "y");
+  for (let c = 1; c <= Math.max(bz.length, yz.length); c++) {
+    if (series !== "y" && bz.includes(c)) spans.push([atCharge(D.B1[k1 - 1], c), atCharge(D.B1[k2 + 1], c)]);
+    if (series !== "b" && yz.includes(c)) spans.push([atCharge(D.Y1[D.n - k2 - 1], c), atCharge(D.Y1[D.n - k1 + 1], c)]);
   }
   return spans.map(([a, b]) => [Math.max(a, 0), Math.min(b, top)]).filter(([a, b]) => b > a);
 }
+/** The b and y ions of one bond, at every fragment charge the model matches them at, fragmentCharges: what the range
+ *  reason holds a missing cleavage's ions to. Until the 2026-11-11 audit it looped to zmax itself and left out y at 2+
+ *  from a doubly charged precursor, so a bond whose 1+ ions sit under the precursor was excused though its y at 2+,
+ *  at half the m/z, was in plain view. */
 function siteIons(D, s) {
-  const out = [];
-  for (let c = 1; c <= D.T.zmax; c++) {
-    const tag = c > 1 ? supCharge(c) : "";
-    out.push({label: `b${s}${tag}`, mz: atCharge(D.B1[s], c)}, {label: `y${D.n - s}${tag}`, mz: atCharge(D.Y1[D.n - s], c)});
-  }
-  return out;
+  const at = (series, k, mh) => fragmentCharges(D, series).map(c => ({label: `${series}${k}${c > 1 ? supCharge(c) : ""}`, mz: atCharge(mh, c), z: c}));
+  // Charge by charge, b before y, as the replies have always listed them.
+  return [...at("b", s, D.B1[s]), ...at("y", D.n - s, D.Y1[D.n - s])].sort((u, v) => u.z - v.z);
 }
 // Nothing can be heavier than the singly charged precursor, so that is the upper edge; the
-// lower edge is the lowest point the record holds, noise included.
-const observable = (D, m) => m >= D.mzMin && m <= D.Y1[D.n] && Math.abs(m - D.precMz) > RULE.precursorWindow;
+// lower edge is the lowest point the record holds, noise included. The edge is D.mh, the whole peptide's [M+H]+: until
+// the 2026-11-11 audit it was Y1[n], which leaves the N-terminal modification out, so under a heavy N-terminal label the
+// last b ions counted as unobservable and a gap's spans stopped short of them.
+const observable = (D, m) => m >= D.mzMin && m <= D.mh && Math.abs(m - D.precMz) > RULE.precursorWindow;
 const span = D => [[D.annLo ?? D.mzMin, D.annHi ?? D.mzMax]];
 // A peak's isotopes go with it, so an unannotated ion is counted once, at its first peak.
 const unannotated = p => p.above && !p.explained && p.isoOf === null;
@@ -5053,13 +5195,22 @@ const beyondPeaks = D => D.unexplained.filter(p => p.mz > beyondEdge(D));
 // The last annotated ion as the replies name it, or that nothing is annotated.
 const lastIon = D => (D.lastBy ? tx("model.ion", {ion: D.lastBy.label, mz: fmt(D.lastBy.mz, 2)}) : tx("model.q6.nothing"));
 const gapPeaks = D => { const {spans} = q8Gaps(D); return D.unexplained.filter(p => inSpans(spans, p)); };
+// An unannotated ion stands as high as its strongest peak, its first or an isotope of it, and that peak is the one named.
+// The one reading of "a prominent unannotated ion" for prominent ions, extra peaks and peaks in the gaps: until the
+// 2026-11-11 audit the last two read an ion's first peak alone, so one reply counted an ion whose isotope stood over the
+// line on prominent ions and found none on the next question.
+const ionTop = (D, p) => D.peaks.reduce((t, q) => (q.isoOf === p.i && q.int > t.int ? q : t), p);
+const prominentIons = (D, ions) => ions.map(p => ionTop(D, p)).filter(t => atLeast(t, promPct(D.cfg))).sort((u, v) => v.int - u.int);
+// What peaks in the gaps counts, and what its Yes marks: the prominent unannotated ions in the gaps it looks in.
+const gapProminent = D => prominentIons(D, gapPeaks(D));
 
 /** The paper's criterion (v), as Rytis set it on 2026-10-30: in a tryptic-like peptide, one ending in K or R, the y ion
  *  that starts at each proline after the first residue is more intense than each observed neighbouring y ion, the one
  *  starting a residue before it and the one starting a residue after. A neighbour that itself starts at a proline is
  *  skipped, the paper's "other nearby prolines". A proline ion the record cannot hold, outside the recorded m/z range
- *  or within the precursor window at every charge, is excused; one it could hold but does not show is weak when a
- *  neighbour is seen, since then it is not the more intense. An ion seen at two charges is judged on the stronger.
+ *  or within the precursor window at every charge, is excused; one it could hold but does not show is weak, a
+ *  neighbour seen or not, as Rytis decided on 2026-11-18 (D-F59): an absent ion is never the more intense, and until
+ *  then one with no neighbour seen passed as standing out. An ion seen at two charges is judged on the stronger.
  *  In a swapped peptide, starting with K, R or H and not ending in K or R, the paper swaps b for y in "the rules above
  *  and below": the same easy cleavage before the proline leaves the charge on the basic N terminus, so the b ion that
  *  ends just before each proline is judged among the b ions, at the same bond. Null where neither applies. */
@@ -5074,15 +5225,14 @@ function prolineIons(D) {
     if (D.aa[r] !== "P") continue;
     const y = ionAt(r), nbrs = [r - 1, r + 1].filter(s => s >= 1 && s <= D.n - 1 && D.aa[s] !== "P").map(ionAt).filter(Boolean);
     let seen = false;
-    // y ions come at 2+ from a doubly charged precursor too, as theoreticalIons builds them; b ions up to zmax only.
-    for (let c = 1; c <= (sr === "y" && D.z === 2 ? 2 : D.T.zmax); c++) seen = seen || observable(D, atCharge(sr === "y" ? D.Y1[D.n - r] : D.B1[r], c));
+    for (const c of fragmentCharges(D, sr)) seen = seen || observable(D, atCharge(sr === "y" ? D.Y1[D.n - r] : D.B1[r], c));
     // In a swapped peptide a proline at residue 2 makes b1 its ion, which (vi) excuses as rarely seen unless the N
     // terminus is modified, so one that does not stand out is excused rather than weak.
-    const above = y ? nbrs.filter(q => q.int >= y.int) : nbrs, unseen = !y && !seen, first = sr === "b" && r === 1 && !unseen && above.length > 0 && !ntermModified(D.pep);
-    const weak = !unseen && !first && above.length > 0;
+    const above = y ? nbrs.filter(q => q.int >= y.int) : nbrs, unseen = !y && !seen, short = y ? above.length > 0 : !unseen;
+    const first = sr === "b" && r === 1 && short && !ntermModified(D.pep), weak = short && !first;
     const named = list => list.map(said).reduce((a, b) => tx("model.and", {a, b}));
     const vals = {ion: y ? y.label : sr === "y" ? `y${D.n - r}` : `b${r}`, proline: `P${r + 1}`, mz: y ? fmt(y.mz) : "", rel: y ? relTxt(y) : "", pct: D.cfg.thresholdPct, n: above.length};
-    const note = unseen || first ? "" : !y ? (weak ? tx(key("missing.note"), {...vals, neighbours: named(above)}) : "")
+    const note = unseen || first ? "" : !y ? (above.length ? tx(key("missing.note"), {...vals, neighbours: named(above)}) : tx(key("missing.alone.note"), vals))
       : weak ? tx(key("weak.note"), {...vals, neighbours: named(above)})
       : nbrs.length ? tx(key("stands.note"), {...vals, neighbours: named(nbrs)}) : tx(key("alone.note"), vals);
     out.push({r, y, series: sr, nbrs, unseen, first, weak, vals, note, unseenNote: tx(key(first ? "first.note" : "unseen.note"), vals)});
@@ -5163,12 +5313,13 @@ const RULES = {
     // prominent line is unannotated, and in a tryptic-like peptide each proline's y ion stands out from its neighbours.
     // An unannotated ion is counted once, at its strongest prominent peak, as its isotopes go with it.
     const pct = promPct(cfg), prom = D.peaks.filter(p => p.above && atLeast(p, pct)).sort((u, v) => v.int - u.int);
-    const roots = new Set(), bad = prom.filter(p => !p.explained && !roots.has(p.isoOf ?? p.i) && roots.add(p.isoOf ?? p.i));
+    const bad = prominentIons(D, D.unexplained);
     const P = prolineIons(D), weak = P ? P.filter(x => x.weak) : [], vals = {n: prom.length, pct};
-    const lead = !prom.length ? tx("model.q3.none") : bad.length ? tx("model.q3.bad", {...vals, bad: bad.length}) : tx("model.q3.yes", vals);
+    // prom is never empty: the base peak stands at 100%, at or over any prominent line the Settings allow.
+    const lead = bad.length ? tx("model.q3.bad", {...vals, bad: bad.length}) : tx("model.q3.yes", vals);
     const why = [lead, prolineSentence(P, weak)];
     const unseen = (P || []).filter(x => x.unseen || x.first).map(x => Object.assign(regionEv(span(D), x.unseenNote, 1, true), {residues: [x.r]}));
-    if (prom.length && !bad.length && !weak.length) {
+    if (!bad.length && !weak.length) {
       // b2 and a2 count in favour, never against: the paper prefers them strong in HCD, but a spectrum without them can pass.
       const b2a2 = D.peaks.filter(p => EXPLANATIONS.b2a2.fits(D, p));
       if (b2a2.length) why.push(tx("model.q3.b2a2", {ions: b2a2.map(p => p.label).reduce((a, b) => tx("model.and", {a, b})), n: b2a2.length}));
@@ -5184,12 +5335,12 @@ const RULES = {
       ...weak.map(x => (x.y ? peakEv(x.y, x.note) : Object.assign(regionEv(runSpans(D, x.r, x.r, x.series), x.note, 1),
         {bonds: [x.r, x.r], series: x.series, ...gapPlace(x.r, x.r, x.series, observedIons(D))})))].slice(0, RULE.maxShown);
     return {answer: "no", why: why.join(" "),
-      evidence: against.length ? [...against, ...unseen] : [regionEv([[D.mzMin, D.mzMax]], tx("model.q3.none.note"), 1, true)]};
+      evidence: [...against, ...unseen]};
   },
   q4(D) {
     const above = D.peaks.filter(p => p.above), unex = leftUnexplained(D);
     const share = sum(unex.map(p => p.int)) / (sum(above.map(p => p.int)) || 1);
-    const promUnex = D.unexplained.filter(p => atLeast(p, promPct(D.cfg)));
+    const promUnex = prominentIons(D, D.unexplained);
     // One prominent unexplained peak is an extra peak however little of the total it carries.
     const yes = shareAtLeast(share, RULE.extraShare) || promUnex.length > 0;
     const nU = D.unexplained.length;
@@ -5245,7 +5396,7 @@ const RULES = {
       evidence: [regionEv([[edge, end]], tx("model.q6.no.note", {last, line}), 1, true)]};
   },
   q8(D) {
-    const {gaps} = q8Gaps(D), cands = gapPeaks(D).filter(p => atLeast(p, promPct(D.cfg)));
+    const {gaps} = q8Gaps(D), cands = gapProminent(D);
     const names = gaps.map(r => runName(D, r)).join("; ");
     if (cands.length) {
       return {answer: "yes", why: tx("model.q8.yes", {n: cands.length, gaps: names}),
@@ -5734,6 +5885,16 @@ function selftest(exampleText) {
   // b double losses, long internal fragments from any start, no two-residue internal from proline.
   const T2 = theoreticalIons(parseSeq("LVNELTEFAK"), 2).ions, has2 = l => T2.some(x => x.label === l);
   check(has2("y5²⁺") && !has2("b5²⁺") && has2("a3−NH₃") && has2("b4−2H₂O") && has2("int NELTE") && !has2("int NELT"), "audited ion families");
+  {
+    // A water or ammonia loss is tried only from a fragment holding a residue that can lose it, S, T, E or D for water
+    // and R, K, N or Q for ammonia, as the comment above theoreticalIons records from the chance test. The 2026-11-11
+    // audit found the gates untested, 91 of 13,383 real verdicts changing unseen without the one on y ions' water.
+    const labels = seq => theoreticalIons(parseSeq(seq), 2).ions.map(x => x.label), one = (ls, series, loss) => ls.filter(l => new RegExp(`^${series}\\d+−${loss}$`).test(l)).join();
+    const gk = labels("GLAPPVAK"), ge = labels("GLAPPVEA");
+    check(one(gk, "y", "H₂O") === "" && one(gk, "b", "H₂O") === "" && one(gk, "b", "NH₃") === "" && one(gk, "y", "NH₃") === "y1−NH₃,y2−NH₃,y3−NH₃,y4−NH₃,y5−NH₃,y6−NH₃,y7−NH₃" &&
+      one(ge, "y", "NH₃") === "" && one(ge, "b", "NH₃") === "" && one(ge, "b", "H₂O") === "b7−H₂O" && one(ge, "y", "H₂O") === "y2−H₂O,y3−H₂O,y4−H₂O,y5−H₂O,y6−H₂O,y7−H₂O",
+      "water and ammonia losses come only from fragments holding a residue that can lose them");
+  }
   const T8 = theoreticalIons(parseSeq("PEPTIDEK"), 2).ions;
   check(!T8.some(x => x.label === "int PT") && T8.some(x => x.label === "int PTI"), "a two-residue internal from proline is left out");
   // Positions on the sequence: y ions count their bond from the C terminus, so y2 of an 8-mer
@@ -5759,6 +5920,47 @@ function selftest(exampleText) {
   check(rec(Array.from({length: 60}, (_, j) => `${500 + j * 0.005} ${10 + j}`).join("\n") + "\nEND IONS")[0].error === tx("model.mgf.profile", {share: "100%", gap: RULE.profileGap}),
     "profile data refused");
   check(rec("100\n200\nEND IONS")[0].error === tx("model.mgf.nointensity", {n: 2}), "peaks without intensity");
+  // A record with any peak line that does not read is refused, naming it, a comma decimal mark by name, as is one with
+  // some peaks carrying no intensity: none is judged on part of its peaks. The 2026-11-11 audit, page_model_io-04.
+  check(rec("100 5\n150,5 7\n200 9\nEND IONS")[0].error === tx("model.mgf.unreadable.comma", {n: 1, line: "150,5 7"}) &&
+    rec("100 5\n150 x\n200 9\nEND IONS")[0].error === tx("model.mgf.unreadable", {n: 1, line: "150 x"}) &&
+    rec("100 5\n150\n200 9\nEND IONS")[0].error === tx("model.mgf.nointensity.some", {n: 1}), "a record with a peak line that does not read is refused");
+  // Flanking residues read only as a pair; a lone dot is refused. page_model_io-08.
+  let loneDot = false;
+  try { parseSeq("PEPTIDE.K"); } catch (e) { loneDot = true; }
+  check(parseSeq("K.PEPTIDEK.R").seq === "PEPTIDEK" && loneDot, "flanks read as a pair, a lone dot refused");
+  // A negative charge is refused, not read as positive; a charge listed twice is one. page_model_io-09.
+  check(rec("CHARGE=2-\n100 5\n200 9\nEND IONS")[0].error === tx("model.mgf.charge.negative", {charge: "2-"}) &&
+    rec("CHARGE=3+, 3+\n100 5\n200 9\nEND IONS")[0].charge === 3, "a negative charge refused, a repeated one read once");
+  {
+    // Constants, windows and edges the 2026-11-11 audit found no check held, each a mutant every test passed:
+    // test_oracles_js-09, -11, -12 and -13. The 13C step against its published value, 13.0033548378 less 12.
+    close(MASS.C13, 1.0033548378, 1e-9, "the 13C step");
+    // A C-terminal modification rides on every y ion: y1 of PEPTIDEK-[+0.9840] is K's 147.1128 and the delta.
+    close(theoreticalIons(parseSeq("PEPTIDEK-[+0.9840]"), 2).ions.find(x => x.label === "y1").mz, 148.0968, 0.0005, "y1 with a C-terminal delta");
+    check(!T.ions.some(x => x.label === "a1") && T.ions.some(x => x.label === "a2"), "a ions start at a2");
+    // Peaks beyond the end count from one fragment tolerance past the last annotated ion: a peak three past it is beyond.
+    const lv = synthSpec("LVNELTEFAK", 2), hi = assess(lv, STRICT).D.annHi, far = hi + 3 * tolDa(hi, STRICT);
+    check(beyondPeaks(assess(synthSpec("LVNELTEFAK", 2, [[far, 50]]), STRICT).D).some(p => p.mz === far), "a peak three tolerances past the last ion is beyond the end");
+    // Profile data is refused above 30% of close neighbours, not at 29%: 24 and 17 close gaps of 59.
+    const points = k => Array.from({length: 60}, (_, j) => `${(300 + (j < k ? j * 0.005 : k * 0.005 + (j - k) * 5)).toFixed(4)} ${10 + j}`).join("\n");
+    check(rec(`${points(24)}\nEND IONS`)[0].error === tx("model.mgf.profile", {share: pctTxt(24 / 59), gap: RULE.profileGap}) && !rec(`${points(17)}\nEND IONS`)[0].error,
+      "profile data refused above 30% of close neighbours");
+    // With no CHARGE, a precursor read at its M+3 isotope still settles the charge, as MSFragger searches up to +3.
+    const pm3 = (neutralMass(parseSeq("PEPTIDEK")) + 3 * MASS.PROTON + 3 * MASS.C13) / 3;
+    check(parseMgf(`BEGIN IONS\nSEQ=PEPTIDEK\nPEPMASS=${pm3}\n100 5\n200 9\nEND IONS`)[0].charge === 3, "a precursor at its M+3 settles the charge");
+    // LVNELTEFAK without b3 to b5 and y5 to y7 has a longest gap of exactly 3, the major-gap length: major, so "less" is false.
+    const gone = new Set(["b3", "b4", "b5", "y5", "y6", "y7"]), lvT = theoreticalIons(lv.pep, 2).ions;
+    const keepLv = lv.mz.map((m, k) => k).filter(k => !lvT.some(x => gone.has(x.label) && Math.abs(x.mz - lv.mz[k]) < 1e-9));
+    const Dgap = assess({...lv, mz: keepLv.map(k => lv.mz[k]), int: keepLv.map(k => lv.int[k])}, STRICT).D;
+    check(Dgap.majorAt === 3 && Math.max(...Dgap.runs.map(r => r.len)) === 3 && !majorCheck({major: "less"}, {residues: []}, Dgap).holds &&
+      majorCheck({major: "more"}, {residues: []}, Dgap).holds, "a longest gap of exactly the major-gap length is major");
+    // The C-terminal explanation reads K or R off the peptide: y3 of LVNELTEFAR has it.
+    const Dr = assess(synthSpec("LVNELTEFAR", 2), STRICT).D;
+    check(explanationsOf(Dr, Dr.peaks.find(p => p.label === "y3")).includes("cterm"), "the C-terminal R explains a y ion");
+    // A record with no b or y ion answers No on unannotated ions, the answer validate_compare pairs with an expert's.
+    check(assess({pep: lv.pep, charge: 2, mz: [444.4444], int: [100], warnings: [], params: {}}, STRICT).verdicts.q2.answer === "no", "no b or y ion: unannotated ions No");
+  }
   // Order of operations: a peak under the threshold is never labelled, and its isotope never
   // promotes it; a labelled peak's +1 isotope is explained, an unlabelled one's is not.
   const y2 = theoreticalIons(parseSeq("PEPTIDEK"), 2).ions.find(x => x.label === "y2").mz;
@@ -5766,6 +5968,56 @@ function selftest(exampleText) {
   const ann = annotatePeaks(toy, theoreticalIons(toy.pep, 2), STRICT).peaks;
   check(ann[0].label === "y2" && ann[1].kind === "iso" && ann[1].explained, "isotope of a labelled ion");
   check(!ann[2].above && !ann[2].ion && !ann[3].above, "threshold before matching");
+  {
+    // One ion labels one peak, the nearest: at 0.5 Da, peaks 0.41 under, on and 0.27 over LVNELTEFAK's y5 are one y5.
+    const pepL = parseSeq("LVNELTEFAK"), TL = theoreticalIons(pepL, 2), y5 = TL.ions.find(x => x.label === "y5").mz;
+    const round = annotatePeaks({mz: [y5 - 0.41, y5, y5 + 0.27], int: [60, 100, 60], charge: 2, pep: pepL}, TL, {...STRICT, tol: 0.5, tolUnit: "Da"}).peaks;
+    check(round.filter(p => p.label === "y5").length === 1 && round[1].label === "y5", "an ion labels one peak, the nearest");
+  }
+  {
+    // An envelope keeps one charge: a peak half a 13C step past the 1+ y2's isotope is no isotope of y2, while one a
+    // whole step past it is, linked through that isotope.
+    const chain = step => annotatePeaks({...toy, mz: [y2, y2 + MASS.C13, y2 + MASS.C13 + step], int: [100, 40, 30]}, theoreticalIons(toy.pep, 2), STRICT).peaks;
+    const stray = chain(MASS.C13 / 2)[2], third = chain(MASS.C13)[2];
+    check(chain(MASS.C13 / 2)[1].isoZ === 1 && stray.isoOf === null && !stray.explained && third.isoOf === 0 && third.isoZ === 1 && third.kind === "iso",
+      "an isotope peak joins an envelope only at the charge the envelope was linked at");
+    // Every peak within the tolerance is tried as the parent: a peak under the threshold that lies nearer to where the
+    // parent is looked for than y2 itself does not hide y2.
+    const beside = annotatePeaks({...toy, mz: [y2, y2 + 0.012, y2 + MASS.C13 + 0.007], int: [100, 2, 40]}, theoreticalIons(toy.pep, 2), {...STRICT, tol: 0.02, tolUnit: "Da"}).peaks;
+    check(!beside[1].above && beside[2].isoOf === 0 && beside[2].kind === "iso" && beside[2].explained, "a peak under the threshold beside the parent does not hide it from its isotope");
+  }
+  {
+    // An isotope stands one 13C step over its ion's charge above it, at every charge up to the precursor's: the peak
+    // half a step above the 2+ y8 of a doubly charged LVNELTEFAK is y8's isotope, and a peak a third of a step above an
+    // unannotated one of a triply charged LVNELTEFAK goes with it. The 2026-11-11 audit found no test on a charge above
+    // 1, where a spacing not divided by the charge, or a search stopping under the precursor's charge, changed 316 and
+    // 103 of 12,263 real verdicts unseen.
+    const pepL = parseSeq("LVNELTEFAK"), y8 = theoreticalIons(pepL, 2).ions.find(x => x.label === "y8²⁺").mz;
+    const two = annotatePeaks({mz: [y8, y8 + MASS.C13 / 2], int: [100, 60], charge: 2, pep: pepL}, theoreticalIons(pepL, 2), STRICT).peaks;
+    const three = annotatePeaks({mz: [444.4444, 444.4444 + MASS.C13 / 3], int: [100, 60], charge: 3, pep: pepL}, theoreticalIons(pepL, 3), STRICT).peaks;
+    check(two[0].label === "y8²⁺" && two[1].isoOf === 0 && two[1].isoZ === 2 && two[1].explained && two[1].label === tx("model.isotope", {ion: "y8²⁺"}) &&
+      !three[0].ion && three[1].isoOf === 0 && three[1].isoZ === 3 && !three[1].explained,
+      "an isotope stands a 13C step over the charge above its ion, at every charge up to the precursor's");
+  }
+  {
+    // The isotope search's other conditions, each on a case of its own, as the 2026-11-11 audit found none held: a peak
+    // is an isotope up to its parent's height under about 1,850 Da and up to the averagine ratio over it; an annotated parent takes isotopes at its own
+    // charge alone; a peak two 13C steps above an ion is its isotope only where the peak one step above it is seen, as
+    // Rytis decided on 2026-11-18; and a peak under the threshold is no parent, as the model sees nothing there.
+    const pk = (mz, int) => annotatePeaks({...toy, mz, int}, theoreticalIons(toy.pep, 2), STRICT).peaks;
+    const twice = pk([y2, y2 + MASS.C13], [40, 40])[1], taller = pk([y2, y2 + MASS.C13], [40, 41])[1];
+    const halfStep = pk([y2, y2 + MASS.C13 / 2], [100, 40])[1], second = pk([y2, y2 + 2 * MASS.C13], [100, 20])[1];
+    const withFirst = pk([y2, y2 + MASS.C13, y2 + 2 * MASS.C13], [100, 40, 20])[2];
+    const unseen = pk([y2, 500.5, 500.5 + MASS.C13], [100, 3, 6]);
+    check(twice.isoOf === 0 && twice.kind === "iso" && taller.isoOf === null && !taller.explained, "an isotope is at most as tall as a light parent");
+    // A 2,500 Da parent expects an M+1 1.35 times its height: 1.3 times goes with it, 1.4 times does not.
+    const heavy = r => annotatePeaks({...toy, mz: [2500.5, 2500.5 + MASS.C13], int: [50, 50 * r]}, theoreticalIons(toy.pep, 2), STRICT).peaks[1].isoOf;
+    check(heavy(1.3) === 0 && heavy(1.4) === null, "a heavy parent's isotope may outweigh it by the averagine ratio");
+    check(!halfStep.ion && halfStep.isoOf === null && !halfStep.explained, "a 1+ ion takes no isotope at the spacing of 2+");
+    check(second.isoOf === null && !second.explained && withFirst.isoOf === 0 && withFirst.kind === "iso" && withFirst.explained,
+      "a peak two 13C steps above an ion is its isotope only where the M+1 is seen");
+    check(!unseen[1].above && unseen[2].above && unseen[2].isoOf === null, "a peak under the threshold is no isotope's parent");
+  }
   // Rules on purpose-built spectra.
   const out = s => assess(s, STRICT).modelOutcome;
   const pS = parseSeq("ELVIS[+79.9663]LIVESK"), lossMz = (neutralMass(pS) - MASS.H3PO4 + 2 * MASS.PROTON) / 2;
@@ -5809,6 +6061,16 @@ function selftest(exampleText) {
     Ai.D.peaks.some(p => p.isoOf === odd(Ai).i && atLeast(p, promPct(STRICT))), "test peak must be unannotated, on and under the prominent line, and its isotope prominent");
   check(Am.verdicts.q3.answer === "no" && Am.verdicts.q3.evidence.map(e => e.i).join() === String(odd(Am).i) && An.verdicts.q3.answer === "yes" &&
     Ai.verdicts.q3.why.startsWith(tx("model.q3.bad", {bad: 1, n: nProm(Ai), pct: promPct(STRICT)})), "an unannotated peak on the prominent line is a No, one under it is not, and its isotope goes with it");
+  {
+    // Extra peaks' second arm, which the rule states and the 2026-11-11 audit found no test on, 116 of 12,263 real
+    // verdicts resting on it: one unannotated peak at or above the prominent line is an extra peak however little of
+    // the intensity it carries. Example 1 given such a peak 5 over the line is Yes on it alone; 5 under, it is No.
+    const Ap = withPeaks([555.5555, promPct(STRICT) + 5]), Au = withPeaks([555.5555, promPct(STRICT) - 5]);
+    const carried = A => sum(leftUnexplained(A.D).map(p => p.int)) / sum(A.D.peaks.filter(p => p.above).map(p => p.int));
+    check([Ap, Au].every(A => unannotated(A.D.peaks.find(p => p.mz === 555.5555)) && !shareAtLeast(carried(A), RULE.extraShare)), "test peak must be unannotated and carry less than the extra share");
+    check(Ap.verdicts.q4.answer === "yes" && Ap.verdicts.q4.why.startsWith(tx("model.q4.share.prominent", {share: pctTxt(carried(Ap)), n: Ap.D.unexplained.length, prominent: 1})) &&
+      Au.verdicts.q4.answer === "no", "one prominent unannotated peak is an extra peak whatever share it carries");
+  }
   // b2 and a2 count in favour and are never required: example 8 has neither and is Yes; example 1's Yes names its b2.
   const A8 = assess(specs[7], STRICT), A1y = assess(s1, STRICT), b2e = A1y.verdicts.q3.evidence.find(e => A1y.D.peaks[e.i].label === "b2");
   check(A8.verdicts.q3.answer === "yes" && !A8.D.peaks.some(p => p.ion && ["b2", "a2"].includes(p.ion.label)) &&
@@ -5910,6 +6172,12 @@ function selftest(exampleText) {
   const swP2 = tune("KPLVNELTEFA", {b1: 1, b2: 99}), swP2ac = tune("[+42.0106]-KPLVNELTEFA", {b1: 1, b2: 99});
   check(swP2.verdicts.q3.answer === "yes" && swP2.verdicts.q3.why.includes(tx("model.q3.proline.b.first", {ion: "b1", proline: "P2"})) &&
     swP2ac.verdicts.q3.answer === "no", "a swapped peptide's b1 before P2 is excused, unless the N terminus is modified");
+  // An observable proline ion that is absent is weak whether or not a neighbour is seen, as Rytis decided on 2026-11-18:
+  // GLAPVEK without y3, y4 and y5 lacks P4's y4 and both its neighbours.
+  const gl = synthSpec("GLAPVEK", 2), glGone = new Set(["y3", "y4", "y5"]), glKeep = assess(gl, STRICT).D.peaks.filter(p => !glGone.has(p.label)).map(p => p.i);
+  const Agl = assess({...gl, mz: glKeep.map(k => gl.mz[k]), int: glKeep.map(k => gl.int[k])}, STRICT), glP = prolineIons(Agl.D)[0];
+  check(Agl.verdicts.q3.answer === "no" && glP.weak && !glP.y && !glP.nbrs.length && glP.note === tx("model.q3.proline.missing.alone.note", glP.vals) &&
+    Agl.verdicts.q3.why.includes(tx("model.q3.proline.weak", {k: 1, n: 1})), "an observable proline ion that is absent is weak, with no neighbour seen too");
   const cut = s1.mz.map((m, k) => k).filter(k => s1.mz[k] >= 720), Acut = assess({...s1, mz: cut.map(k => s1.mz[k]), int: cut.map(k => s1.int[k])}, STRICT);
   check(Acut.D.peaks.some(p => p.label === "y7") && !Acut.D.peaks.some(p => p.label.startsWith("y6")) && Acut.verdicts.q3.answer === "yes" &&
     Acut.verdicts.q3.why.includes(tx("model.q3.proline.excused", {k: 1})), "a proline y ion the record cannot hold is excused");
@@ -6288,6 +6556,14 @@ function selftest(exampleText) {
     "600.61230 17.9\n605.31407 82.2\n650.65430 16.7\n653.31407 83.5\n702.36683 90.9\n777.70120 16.3\n782.35666 88.2\n831.40942 99.4\nEND IONS")[0];
   const q4s = assess(onShare, STRICT).verdicts.q4;
   check(q4s.answer === "yes" && q4s.why.startsWith(tx("model.q4.share", {share: "10%", n: 7})), "an unexplained share printed as 10% reaches the 10% line");
+  {
+    // The share is of the intensity at or above the threshold, as the rule states: twenty peaks under it, added to the
+    // record, leave the share on its 10% and the answer Yes. Counted over every peak it would be 9% and No, which the
+    // 2026-11-11 audit found no test would notice.
+    const under = Array.from({length: 20}, (_, k) => [900.1234 + 3.3 * k, 4]), lowS = {...onShare, mz: [...onShare.mz, ...under.map(x => x[0])], int: [...onShare.int, ...under.map(x => x[1])]};
+    const AL = assess(lowS, STRICT);
+    check(AL.D.peaks.filter(p => !p.above).length === 20 && AL.verdicts.q4.answer === "yes" && AL.verdicts.q4.why === q4s.why, "extra peaks' share is of the intensity at or above the threshold alone");
+  }
   // The downloadable example parses as two records, each usable as a spectrum and as a control.
   const small = parseMgf(exampleMgf(exampleText));
   check(small.length === 2 && small.every(s => !s.error && s.pep && Number.isFinite(parseFloat(s.params.HYPERSCORE))) &&
@@ -6401,6 +6677,59 @@ function selftest(exampleText) {
   check(g8.length === 2 && ingapsCheck(belowG, {peaks: g8.map(p => p.i), regions: []}, D8g).holds && !n8.holds && n8.against.length === 2 &&
     !o8.holds && o8.against.map(e => e.note).join() === tx("model.check.ingaps.out", {mz: fmt(out8.mz)}) && g7.length === 2 && g7.every(p => atLeast(p, promPct(STRICT))) &&
     !s7.holds && s7.against.length === 2 && ingapsCheck(noneG, unmarked0, assess(specs[2], STRICT).D).holds, "peaks in the gaps' No: below the prominent line in the gaps, or none there, each peak against it pointed at");
+  // An unannotated ion is as prominent as its strongest peak on every question that asks, and that peak is the one
+  // named. Only a heavy ion's isotope can outweigh it, so the ion is GLSDGEWQQVLNVWGKVEADIAGHGQEVLIR's at m/z 2522, 1+,
+  // in the major gap its missing b22 to b26 and y5 to y9 leave, 2 under the prominent line, and its isotope 2 over it:
+  // one prominent unannotated ion on prominent ions, extra peaks and peaks in the gaps alike, and without the isotope
+  // none. The 2026-11-11 audit found the last two reading the first peak alone. Until the isotope cap of that audit this
+  // was example 8's 609 m/z ion, whose isotope could not outweigh it now.
+  const promS = promPct(STRICT), longPep = synthSpec("GLSDGEWQQVLNVWGKVEADIAGHGQEVLIR", 3), hT = theoreticalIons(longPep.pep, 3).ions, hn = longPep.pep.aa.length;
+  const hGone = new Set([22, 23, 24, 25, 26].flatMap(k => [`b${k}`, `y${hn - k}`]));
+  const hKeep = longPep.mz.map((m, k) => k).filter(k => !hT.some(x => hGone.has(x.label) && Math.abs(x.mz - longPep.mz[k]) < 1e-9));
+  const hBase = Math.max(...hKeep.map(k => longPep.int[k])), rootMz = (hT.find(x => x.label === "b23").mz + hT.find(x => x.label === "b24").mz) / 2 + 0.3;
+  const env8 = iso => { const pk = hKeep.map(k => [longPep.mz[k], longPep.int[k]]).concat([[rootMz, hBase * (promS - 2) / 100]], iso ? [[rootMz + MASS.C13, hBase * (promS + 2) / 100]] : [])
+    .sort((u, v) => u[0] - v[0]);
+    return assess({...longPep, mz: pk.map(x => x[0]), int: pk.map(x => x[1])}, STRICT); };
+  const Ae = env8(true), Ar = env8(false), isoP = Ae.D.peaks.find(p => p.mz === rootMz + MASS.C13), rootP = Ae.D.peaks.find(p => p.mz === rootMz);
+  check(isoP.isoOf === rootP.i && !isoP.explained && !atLeast(rootP, promS) && atLeast(isoP, promS) && ionTop(Ae.D, rootP) === isoP, "test ion must be unannotated, its first peak under the prominent line and its isotope over it");
+  const share8 = pctTxt(sum(leftUnexplained(Ae.D).map(p => p.int)) / sum(Ae.D.peaks.filter(p => p.above).map(p => p.int)));
+  check(Ae.verdicts.q3.evidence.some(e => e.i === isoP.i) && Ae.verdicts.q4.why.startsWith(tx("model.q4.share.prominent", {share: share8, n: Ae.D.unexplained.length, prominent: 1})) &&
+    Ae.verdicts.q8.answer === "yes" && Ae.verdicts.q8.evidence.map(e => e.i).join() === String(isoP.i) && gapProminent(Ae.D).length === 1 && gapProminent(Ae.D)[0] === isoP &&
+    signalCheck("q8", {signal: "strong", quant: "all"}, {peaks: gapProminent(Ae.D).map(p => p.i), regions: []}, Ae.D).holds &&
+    Ar.verdicts.q8.answer === "no" && !prominentIons(Ar.D, Ar.D.unexplained).length && Ar.verdicts.q3.answer === "yes" && Ar.verdicts.q4.answer === "no",
+    "an unannotated ion whose isotope alone is prominent is one prominent ion on prominent ions, extra peaks and peaks in the gaps");
+  // The upper edge of what can be observed is the whole peptide's [M+H]+, its N-terminal modification included: with a
+  // TMT label on the N terminus of a peptide ending in R, b9 lies above the unlabelled peptide's [M+H]+ and is still
+  // observable, and a prominent unannotated peak between the two lies in the gap of the missing last bonds.
+  const tmtR = synthSpec("[TMT6plex]-LVNELTEFAR", 2), ionsR = theoreticalIons(tmtR.pep, 2).ions, mzR = l => ionsR.find(x => x.label === l).mz;
+  const cutR = new Set(["b7", "b8", "b9", "y1", "y2", "y3"].map(mzR)), oddR = neutralMass(tmtR.pep) - tmtR.pep.nterm + MASS.PROTON + 28.4861;
+  const pkR = tmtR.mz.map((x, k) => [x, tmtR.int[k]]).filter(([x]) => !cutR.has(x)).concat([[oddR, 50]]).sort((u, v) => u[0] - v[0]);
+  const AR = assess({...tmtR, mz: pkR.map(x => x[0]), int: pkR.map(x => x[1])}, STRICT), DR = AR.D, bareR = DR.Y1[DR.n];
+  check(mzR("b9") > bareR && oddR < bareR + 60 && oddR > bareR && unannotated(DR.peaks.find(p => p.mz === oddR)), "test b9 and the test peak must lie above the unlabelled peptide's [M+H]+, the peak unannotated");
+  check(Math.abs(DR.mh - bareR - tmtR.pep.nterm) < 1e-9 && observable(DR, mzR("b9")) && !observable(DR, DR.mh + 1) && !GAP_REASONS.range.test(DR, 9) &&
+    Math.max(...runSpans(DR, 7, 9, "b").map(x => x[1])) > mzR("b9") && AR.verdicts.q8.answer === "yes" && AR.modelOutcome === "fp",
+    "the observable edge is the [M+H]+ of the whole peptide, an N-terminal label included");
+  // The range reason holds a missing cleavage to every ion the model matches at its bond, y at 2+ from a 2+ precursor
+  // among them: bond 8 of HPDVRLFTHGLSIALEK splits the mass in half, so b8 and y9 at 1+ both sit under the precursor,
+  // but y9 at 2+ is in plain view and the missing bond is not excused.
+  const halved = synthSpec("HPDVRLFTHGLSIALEK", 2), ionsH = theoreticalIons(halved.pep, 2).ions, mzH = l => ionsH.find(x => x.label === l).mz;
+  const pkH = halved.mz.map((x, k) => [x, halved.int[k]]).filter(([x]) => x !== mzH("b8") && x !== mzH("y9")), AH = assess({...halved, mz: pkH.map(x => x[0]), int: pkH.map(x => x[1])}, STRICT), DH = AH.D;
+  check([mzH("b8"), mzH("y9")].every(x => Math.abs(x - DH.precMz) < RULE.precursorWindow) && observable(DH, mzH("y9²⁺")) && missingSites(DH).join() === "8", "test bond's 1+ ions must sit under the precursor, its y at 2+ in view, and it alone be missing");
+  check(siteIons(DH, 8).map(x => x.label).join() === "b8,y9,y9²⁺" && siteIons(DH, 8).every(x => ionsH.some(t => t.label === x.label && Math.abs(t.mz - x.mz) < 1e-9)) &&
+    !GAP_REASONS.range.test(DH, 8) && AH.verdicts.q5.answer === "no" && AH.verdicts.q5.evidence[0].note.includes(tx("model.ion", {ion: "y9²⁺", mz: fmt(mzH("y9²⁺"), 2)})),
+    "a missing cleavage whose y ion at 2+ is observable is not out of range");
+  // fragmentCharges is the charges theoreticalIons builds a series' ions at, whatever the precursor's charge, and a gap's
+  // spans are one per such charge: the 2026-11-11 audit found a 2+ precursor's spans without y at 2+, where seriesGaps looked.
+  for (const z of [1, 2, 3, 4]) {
+    const Dz = derive({...specs[7], charge: z}, STRICT);
+    for (const s of ["b", "y"]) {
+      const built = [...new Set(Dz.T.ions.filter(x => x.kind === s).map(x => x.z))].sort().join(), read = fragmentCharges(Dz, s);
+      check(read.join() === built && runSpans(Dz, 4, 8, s).length === read.length,
+        `the ${s} ions of a ${z}+ precursor are built at charges ${built}, read at ${read}, a gap's spans drawn at ${runSpans(Dz, 4, 8, s).length}`);
+    }
+    const both = fragmentCharges(Dz, "b").length + fragmentCharges(Dz, "y").length;
+    check(runSpans(Dz, 4, 8).length === both, `a gap of a ${z}+ precursor has ${runSpans(Dz, 4, 8).length} spans for the ${both} charges its b and y ions are built at`);
+  }
   return `selftest passed: ${specs.length} examples, ${edges.size} flowchart edges, fragment masses match Python, rule edge cases hold`;
 }
 </script>
@@ -6417,6 +6746,8 @@ const ION_WORDS = /&#?\w+;|(?<![\p{L}\p{N}_\\])([by])(?:\d+(?:[⁰¹²³⁴⁵�
 const ionTint = html => html.replace(/<(textarea|script|style|svg|code|pre)\b[\s\S]*?<\/\1>|<[^>]*>|[^<]+/gi, part =>
   (part[0] === "<" ? part : part.replace(ION_WORDS, (m, s) => (s ? `<span class="ion-${s}">${m}</span>` : m))));
 const setHtml = (el, html) => { el.innerHTML = ionTint(html); };
+// The same door for an element written whole, as the list writes one of its items.
+const setOuter = (el, html) => { el.outerHTML = ionTint(html); };
 // The markup names its words by key, data-t for an element's text and data-t-label for its aria-label, so they live
 // only in the text files. A <span data-t> beside an input or a swatch gives way to its words, so the element holds them
 // itself: a reading of the page by each element's own text, as a browser agent's is, then still finds the legend's
@@ -6438,6 +6769,8 @@ for (const el of document.querySelectorAll("[data-t-label]")) el.setAttribute("a
 }
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+// source is the loaded file's name, as the banners say it. Nothing on the page reads it back; the flow test reads it
+// to tell which load happened, and loadControls keeps the controls file's beside its spectra for the same reason.
 const S = {specs: [], source: "", cur: 0, cfg: {...DEFAULTS}, walks: new Map(), zoom: null,
   cursor: null, rcursor: null, hover: null, evLit: null, hide: new Set(), isoGlow: false, gapGlow: new Set(), gapAuto: null, setGloss: null, pending: null, bannerHtml: "", gloss: null, lastGif: -1, glow: new Set(),
   controls: null, ctlMatch: new Map(), ctlCache: new Map()};
@@ -6571,8 +6904,8 @@ const marksOf = st => { const m = answerMarks(st); return someOf(st) ? {...m, pe
 // A wide export loads in one synchronous stretch in which the page paints nothing. Measured on 2026-11-03 in Chromium 152
 // on an M4 Pro, the 37.8 MB export of 6,841 PSMs took 344 ms to parse and 271 ms more to list as spectra, and 367 ms to
 // parse as controls. The examples, a settings change, a CSV export of 60 walked spectra and See all questions took at most
-// 44 ms and have no bar. With a wide export as the list every click takes about 0.2 s, all of it the list written anew,
-// where a bar would flicker on each click.
+// 44 ms and have no bar. With a wide export as the list a click or slider step took about 0.2 s, the list written anew,
+// until renderList wrote only the items that changed: 18 and 10 ms on 6,841 spectra in headless Chrome, 2026-11-18.
 const busyEl = $("busy"), busyText = $("busytext");
 // Two frames: the first commits the bar's style and the second paints it, so the work starts once the bar is on screen. A
 // hidden tab gets no frames at all, so a timeout settles it there.
@@ -6703,33 +7036,52 @@ function banner(html, warn, remember = true) {
 }
 
 /* ---------- list and header ---------- */
+// The list as last written, item by item, and the spectra it was written for. A render writes only the items whose
+// markup changed, and the whole list only for other spectra: the 2026-11-11 audit timed every click and slider step at
+// about 0.2 s on a list of 6,841, nearly all of it the list written anew where at most a few items had changed.
+let listShown = {specs: null, items: []};
 function renderList() {
   $("listHead").textContent = tx("interface.list.head", {n: S.specs.length});
-  setHtml($("list"), S.specs.map((s, i) => {
+  const items = S.specs.map((s, i) => {
     const w = S.walks.get(i), out = w && outcomeOf(w);
     const st = s.error ? esc(tx("interface.list.unreadable")) : out ? `<span class="chip o-${out}">${esc(OUTCOMES[out])}</span>`
       : w && w.steps.some(x => x.phase !== "ask") ? esc(tx("interface.list.started")) : esc(tx("interface.list.new"));
     return `<li><button type="button" data-i="${i}" class="${i === S.cur ? "cur" : ""}"${i === S.cur ? ' aria-current="true"' : ""}><span class="n">${i + 1}</span>` +
       `<span class="pep">${esc(s.pep ? s.pep.seq : s.seqText || s.title)}${s.charge ? ` ${s.charge}+` : ""}</span><span class="st">${st}</span></button></li>`;
-  }).join(""));
+  });
+  const list = $("list"), shown = list.children;
+  if (listShown.specs !== S.specs || shown.length !== items.length) setHtml(list, items.join(""));
+  else items.forEach((h, i) => { if (h !== listShown.items[i]) setOuter(shown[i], h); });
+  listShown = {specs: S.specs, items};
 }
-/** The peptide and its charge. Rytis took the record's facts out of the line under them on 2026-11-02; only a problem
- *  with the record stays there, as nothing else shows one: a precursor that cannot confirm the peptide or does not fit
- *  it, and the reader's own warnings, such as a charge it inferred. */
+/** The keys export_mgf writes on a record it marks, each in words: under --all-ranks the PSM's rank and its scan's best
+ *  peptide, that peptide's hyperscore and rank, and MATCHED_IN for a match through Mapped Proteins alone. */
+const RECORD_MARKS = Object.freeze({RANK: v => tx("interface.head.rank", {rank: v}),
+  SCAN_BEST_PEPTIDE: v => tx("interface.head.best.peptide", {peptide: v}), SCAN_BEST_HYPERSCORE: v => tx("interface.head.best.hyperscore", {score: v}),
+  SCAN_BEST_RANK: v => tx("interface.head.best.rank", {rank: v}), MATCHED_IN: v => tx("interface.head.matched", {where: v})});
+/** The peptide and its charge. Rytis took the record's facts out of the line under them on 2026-11-02; a problem with the
+ *  record stays there, as nothing else shows one: a precursor that cannot confirm the peptide or does not fit it, and the
+ *  reader's own warnings, such as a charge it inferred. Since 2026-11-18 (D-F59) the marks of RECORD_MARKS follow, where
+ *  the record carries them, so a rank 2 chimeric spectrum or a peptide matched only through Mapped Proteins is not judged
+ *  unmarked; a record without them reads as before. */
 function renderHead() {
   const s = S.specs[S.cur], h = $("specHead");
   if (s.error) { h.innerHTML = `<span class="seq">${esc(s.seqText || s.title)}</span><span class="meta">${esc(s.title)}</span>`; return; }
-  const problems = [precursorProblem(s), ...s.warnings.map(esc)].filter(Boolean);
+  const marks = Object.keys(RECORD_MARKS).filter(k => s.params[k]).map(k => esc(RECORD_MARKS[k](s.params[k])));
+  const problems = [precursorProblem(s), ...s.warnings.map(esc), ...marks].filter(Boolean);
   h.innerHTML = `<span class="seq">${esc(s.pep.text)}</span><span class="z">${s.charge}+</span>` +
     (problems.length ? `<span class="meta">${problems.join(" · ")}</span>` : "");
 }
 /** A PEPMASS that cannot confirm the peptide, a calculated one or one off it, as a warning; "" where it fits or the
- *  record has none. */
+ *  record has none. One off it names the column it came from where the record says, PEPMASS_SOURCE, which export_mgf
+ *  writes only when it is not the calibrated m/z, as Rytis decided on 2026-11-18 (D-F59), so an uncalibrated value is
+ *  seen as one; the line stays at PRECURSOR_FIT_PPM, MSFragger's precursor window. */
 function precursorProblem(s) {
   if (/calc/i.test(s.params.PEPMASS_SOURCE || "")) return `<span class="bad">${txh("interface.head.precursor.calculated")}</span>`;
   if (!Number.isFinite(s.pepmass)) return "";
-  const f = precursorFit(s.pep, s.charge, s.pepmass), tolPpm = S.cfg.tolUnit === "ppm" ? Math.max(S.cfg.tol, 10) : S.cfg.tol / f.t * 1e6;
-  return Math.abs(f.ppm) <= tolPpm ? "" : `<span class="bad">${txh("interface.head.precursor.off", {mz: fmt(s.pepmass, 4), ppm: fmt(f.ppm, 0)})}</span>`;
+  if (precursorFits(s.pep, s.charge, s.pepmass)) return "";
+  const off = {mz: fmt(s.pepmass, 4), ppm: fmt(precursorFit(s.pep, s.charge, s.pepmass).ppm, 0)}, source = s.params.PEPMASS_SOURCE;
+  return `<span class="bad">${source ? txh("interface.head.precursor.off.source", {...off, source}) : txh("interface.head.precursor.off", off)}</span>`;
 }
 
 /* ---------- the spectrum ---------- */
@@ -7920,6 +8272,16 @@ function modCaution(pep) {
   const M = modCheck(pep);
   return M.caution ? `<p class="caution mods">${txh("reply.verdict.mods", {k: M.k, others: M.others})}</p>` : "";
 }
+/** The flowchart's No on peaks beyond the end ends at Good but some contamination without asking about extra peaks, so
+ *  where the model's own extra-peaks rule finds none the verdict states contamination nothing measured (audit
+ *  page_model_rules-09). The verdict stays the flowchart's, adapted from the paper; this line says so, beside the
+ *  modifications caution, and only then. The rule, not "no unannotated peak", decides, as it is what contamination means
+ *  on the flowchart's other path to this verdict. */
+function contamCaution(w, A) {
+  const last = w.steps[w.steps.length - 1];
+  return outcomeOf(w) === "contam" && last.node === "q6" && last.answer === "no" && A.verdicts.q4.answer === "no"
+    ? `<p class="caution contam">${txh("reply.verdict.contam", {verdict: OUTCOMES.contam})}</p>` : "";
+}
 // The verdict card's counts, in this order, each a button since Rytis asked on 2026-11-03, by the entry each count is.
 const TONES = ["agree", "half", "differ"], TONE_COUNT = {agree: "reply.verdict.agreed", half: "reply.verdict.half", differ: "reply.verdict.differ"};
 /** The drop-down list of the questions whose replies have the tone of the count pressed, in the walk's order, each named
@@ -7942,7 +8304,7 @@ function outcomeHtml(w) {
     `<dt>${txh("reply.verdict.agreement")}</dt><dd>${txh("reply.verdict.answers", {n: given.length})} ` +
     TONES.map(t => `<button type="button" class="chip t-${t}" data-act="tones" data-v="${t}" aria-expanded="${S.toneList === t}"${count(t) ? "" : " disabled"}>` +
       `${txh(TONE_COUNT[t], {n: count(t)})}</button>`).join(" ") + toneList(w) + "</dd>" +
-    ctlOutcome(out, A, stepCfg(last)) + "</dl>" + modCaution(A.D.pep) + isoLine(null, A.D) +
+    ctlOutcome(out, A, stepCfg(last)) + "</dl>" + modCaution(A.D.pep) + contamCaution(w, A) + isoLine(null, A.D) +
     (new Set(w.steps.map(st => cfgKey(stepCfg(st)))).size > 1 ? `<p class="selcount">${txh("reply.verdict.settings")} ` +
       `${txh("reply.verdict.settings.last", {settings: cfgHtml(stepCfg(last))}, v => v)}</p>` : "") +
     `<div class="nav"><button type="button" class="btn ghost" data-act="restart">${esc(tx("reply.verdict.restart"))}</button>` +
@@ -8184,7 +8546,10 @@ function act(name, d) {
     focus = st.phase === "select" ? "plot" : "answer";
   } else if (name === "change" && st && st.phase === "judged") {
     // Reopened as it was sent, its answer and reasoning kept under a closed Reasoning, until Yes or No sends it again, the
-    // person's own answer from then on.
+    // person's own answer from then on. A coverage card judged under another reading opens on the groups and statements
+    // of the reading in force, as readCfg sets every card not yet judged: until the 2026-11-11 audit it kept the old
+    // reading's, which the card no longer showed, and the same answer sent again was judged on that hidden statement.
+    if (BUILDERS[st.node] === "gaps" && st.cfg.coverMode !== S.cfg.coverMode) resetCoverage(st, assessment().D);
     Object.assign(st, {phase: "select", cfg: null, reasoning: false, auto: false});
     focus = "answer";
   } else if (name === "next" && st && st.phase === "judged") {
@@ -8307,7 +8672,7 @@ const CARD_DEFAULTS = Object.freeze({
   q7: (st, D, yes) => { st.claim.major = yes ? "more" : "less"; if (yes) st.sel.residues = [...new Set(majorRuns(D).flatMap(r => gapMarks(D, r.k1, r.k2)))]; },
   // After a Yes the prominent unannotated peaks in the gaps, at or above the prominent line; after a No every unannotated
   // peak there.
-  q8: (st, D, yes) => { if (yes) { st.sel.peaks = peaksOf(gapPeaks(D).filter(p => atLeast(p, promPct(D.cfg)))); st.claim.signal = "strong"; } else st.sel.peaks = peaksOf(gapPeaks(D)); },
+  q8: (st, D, yes) => { if (yes) { st.sel.peaks = peaksOf(gapProminent(D)); st.claim.signal = "strong"; } else st.sel.peaks = peaksOf(gapPeaks(D)); },
 });
 /** A fresh answer's reasoning: its card's defaults, and a No's own statement on q4, q5, q6 and q8. */
 function answerDefaults(st, D) {
@@ -8612,19 +8977,29 @@ document.addEventListener("keydown", e => {
   if (b) b.focus({preventScroll: true});
 });
 
-const UNIT_RANGE = {ppm: [0.1, 1000], Da: [0.001, 1]};
+// Each unit's range is the other's at m/z 1000, where switching units converts, so a value at either end survives a
+// round trip: until the 2026-11-11 audit the Da floor was 0.001, 1 ppm there, and 0.1 ppm came back as 1.
+const UNIT_RANGE = {ppm: [0.1, 1000], Da: [0.0001, 1]};
 // A whole number from a field, clamped to 1 and its max. The default stands in only for an empty or
 // unreadable entry, so a typed 0 becomes 1 rather than jumping back to the default.
 function wholeField(id, fallback, max = 100) {
   const v = String($(id).value).trim(), r = Math.round(+v);
   return v === "" || !Number.isFinite(r) ? fallback : Math.min(max, Math.max(1, r));
 }
+/** A coverage card set to the groups and statements of the reading in force, as its answer's defaults leave them. */
+function resetCoverage(st, D) {
+  for (const g of [...st.claim.groups]) unpressGroup(st, g, D);
+  st.claim.series = {all: null, b: null, y: null};
+  if (st.answer) coverDefaults(st, D);
+}
 function readCfg(e) {
   const unit = $("tolUnit").value;
   // Switching units keeps the same tolerance at m/z 1000 instead of reading 20 ppm as 20 Da.
   if (e && e.target.id === "tolUnit") $("tol").value = +((+$("tol").value || 0) * (unit === "Da" ? 1e-3 : 1e3)).toPrecision(3);
   const [tlo, thi] = UNIT_RANGE[unit];
-  const tol = Math.min(thi, Math.max(tlo, +$("tol").value || (unit === "Da" ? 0.02 : DEFAULTS.tol)));
+  // As wholeField does: the default stands in only for an empty or unreadable entry, so a typed 0 is the floor.
+  const tolText = String($("tol").value).trim(), typed = Number(tolText);
+  const tol = Math.min(thi, Math.max(tlo, tolText === "" || !Number.isFinite(typed) ? (unit === "Da" ? 0.02 : DEFAULTS.tol) : typed));
   const prom = wholeField("prom", DEFAULTS.prominentPct), nearly = wholeField("nearly", DEFAULTS.nearlyPct);
   const major = wholeField("major", DEFAULTS.majorGap, 99);
   $("tol").value = tol;
@@ -8637,10 +9012,7 @@ function readCfg(e) {
   // 2026-11-02: a statement the card no longer showed, left in the claim, had made sending it throw.
   if (mode !== was) for (const [i, w] of S.walks) for (const st of w.steps) {
     const A = st.phase !== "judged" && BUILDERS[st.node] === "gaps" ? assessFor(i, S.cfg) : null;
-    if (!A) continue;
-    for (const g of [...st.claim.groups]) unpressGroup(st, g, A.D);
-    st.claim.series = {all: null, b: null, y: null};
-    if (st.answer) coverDefaults(st, A.D);
+    if (A) resetCoverage(st, A.D);
   }
   // An automatic answer the walk is not yet past, a step before it still open, becomes a question again where the new
   // settings leave a peak unexplained, as Rytis set it on 2026-11-02; one the walk is past keeps its record at its own.
@@ -8673,13 +9045,6 @@ function ctlCell(i, w, A, cfg) {
   const k = o => R.outcomes[o] || 0, said = {range: scoreRange(R), model: k(A.modelOutcome), n: R.n};
   return out ? tx("export.controls.user", {...said, user: k(out)}) : tx("export.controls", said);
 }
-// One CSV field: quoted when it holds a comma, a quote or a line break, and kept as text when a spreadsheet would
-// read it as a formula, since a title comes from whoever wrote the MGF.
-const csvField = x => {
-  let v = String(x);
-  if (/^[=+\-@]/.test(v) && !Number.isFinite(Number(v))) v = `'${v}`;
-  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-};
 $("export").addEventListener("click", async () => {
   const head = [tx("export.column.spectrum"), tx("export.column.title"), tx("export.column.peptide"), tx("export.column.charge"),
     tx("export.column.precursor"), tx("export.column.threshold"), tx("export.column.prominent"), tx("export.column.tolerance"),
@@ -8687,7 +9052,7 @@ $("export").addEventListener("click", async () => {
     tx("export.column.path.model"), tx("export.column.agreed"), tx("export.column.marks"), tx("export.column.statements"),
     tx("export.column.controls"), tx("export.column.nearly"), tx("export.column.coverage"), tx("export.column.major"),
     tx("export.column.mods"), tx("export.column.isobaric"), tx("export.column.own"), tx("export.column.build")];
-  const rows = [head.map(csvField).join(",")];
+  const rows = [csvLine(head)];
   S.walks.forEach((w, i) => {
     const s = S.specs[i], done = w.steps.filter(st => st.phase === "judged");
     if (s.error || !done.length) return;
@@ -8707,15 +9072,14 @@ $("export").addEventListener("click", async () => {
     const marks = done.map(st => { const m = marksOf(st); return `${FLOW[st.node].short}: ${m.peaks.map(k => fmt(peaks[k].mz)).join(",")}` +
       `${m.regions.length ? " | " + m.regions.map(([a, b]) => `${fmt(a, 1)}-${fmt(b, 1)}`).join(",") : ""}` +
       `${m.residues.length ? ` | ${tx("export.marks.letters", {letters: m.residues.slice().sort((a, b) => a - b).map(r => `${A.D.aa[r]}${r + 1}`).join(",")})}` : ""}`; }).join("; ");
-    rows.push([i + 1, s.title, s.pep.text, s.charge, Number.isFinite(s.pepmass) ? fmt(s.pepmass, 5) : "", c.thresholdPct,
+    rows.push(csvLine([i + 1, s.title, s.pep.text, s.charge, Number.isFinite(s.pepmass) ? fmt(s.pepmass, 5) : "", c.thresholdPct,
       c.prominentPct, `${c.tol} ${c.tolUnit}`, new Set(done.map(st => cfgKey(st.cfg))).size > 1 ? tx("export.changed.yes") : tx("export.changed.no"),
       OUTCOMES[outcomeOf(w)] || tx("export.unfinished"), OUTCOMES[A.modelOutcome],
       done.map(st => `${FLOW[st.node].short}=${st.answer}${st.auto ? " (auto)" : ""}`).join(" "), A.modelPath.map(([q, a]) => `${FLOW[q].short}=${a}`).join(" "),
       `${agreed}/${given.length}`, marks,
-      done.filter(st => claimOf(st)).map(st => `${FLOW[st.node].short}: ${claimText(st, i, "export.statements.and")}`).join("; "), ctlCell(i, w, A, c),
+      statementsCell(done.filter(st => claimOf(st)).map(st => [FLOW[st.node].short, claimText(st, i, "export.statements.and")])), ctlCell(i, w, A, c),
       c1.nearlyPct, COVER_MODES[c1.coverMode].name, m7 < c7.majorGap ? tx("export.major.capped", {gap: c7.majorGap, used: m7}) : c7.majorGap,
-      modCheck(s.pep).text, isobaricText(A.D) || tx("export.isobaric.none"), own, RELEASE.build]
-      .map(csvField).join(","));
+      modCheck(s.pep).text, isobaricText(A.D) || tx("export.isobaric.none"), own, RELEASE.build]));
   });
   if (rows.length === 1) { banner(txh("export.nothing"), true, false); return; }
   // The byte-order mark lets a spreadsheet read the file as UTF-8, so a label such as b8−2H₂O arrives intact.
@@ -8800,7 +9164,11 @@ function opinionAbout(st, i) {
     ...(m.residues.length ? [tx("export.marks.letters", {letters: m.residues.slice().sort((a, b) => a - b).map(r => `${D.aa[r]}${r + 1}`).join(",")})] : [])];
   const statement = claimText(st), points = J.agree ? [] : pointerGroups(st).flatMap(G => G.items);
   const judged = cfgKey(stepCfg(st)) !== cfgKey(S.cfg) ? [tx("reply.settings.judged", {settings: cfgText(stepCfg(st))})] : [];
-  return {kind: "opinion", draft: `opinion ${S.cur} ${i}`, title: tx("reply.opinion.title"), lines: [...judged,
+  // The draft goes with the spectrum and the question, never with the card's place: keyed by the list position and the
+  // card's number, until the 2026-11-11 audit, a draft opened on another question after a changed answer, and on
+  // another file's spectrum after a load, and was saved under that one's title.
+  const draft = `opinion ${JSON.stringify([s.title, s.pep.text, s.charge, st.node])}`;
+  return {kind: "opinion", draft, title: tx("reply.opinion.title"), lines: [...judged,
     tx("reply.opinion.file.spectrum", {title: s.title, peptide: s.pep.text, charge: s.charge, mz: Number.isFinite(s.pepmass) ? fmt(s.pepmass, 5) : ""}),
     ...(isobaricText(D) ? [isobaricText(D)] : []),
     tx("reply.opinion.file.question", {n: i + 1, name: NODE_LABEL[st.node], words: stepQuestion(st)}),
@@ -9054,9 +9422,11 @@ function figure() {
   root.setAttribute("data-theme", "light");
   const out = src.cloneNode(true), from = [src, ...src.querySelectorAll("*")], to = [out, ...out.querySelectorAll("*")];
   const classes = from.map(el => new Set(el.classList)), kinds = Object.keys(FIG_LEGEND).filter(k => classes.some(FIG_LEGEND[k]));
-  // The pulse that asks for letters is an invitation, not data, so the saved figure leaves it out. It is found
-  // by its class, so before the classes are stripped.
-  const invites = to.filter((el, k) => from[k].classList.contains("rpulse") || from[k].classList.contains("grab"));
+  // The pulse that asks for letters is an invitation, not data, so the saved figure leaves it out, and so are the
+  // keyboard cursor and the hover highlight, where the pointer or the arrow keys happen to be: the 2026-11-11 audit found
+  // both saved, marks no legend names. Each is found by its class, so before the classes are stripped.
+  const UI_ONLY = ["rpulse", "grab", "kcur", "hov", "hovres"];
+  const invites = to.filter((el, k) => UI_ONLY.some(c => from[k].classList.contains(c)));
   from.forEach((el, k) => {
     // A pulsing mark is saved at the opacity reduced motion shows it at, not at whatever phase the save catches.
     const cs = getComputedStyle(el), still = ANIMATED.some(c => el.classList.contains(c));
