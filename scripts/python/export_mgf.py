@@ -20,65 +20,69 @@ real run such a prefix matched 2,541 rows, 2,064 of them only through Mapped
 Proteins, so labelled by an annotated Protein ID. Such a record carries
 MATCHED_IN=Mapped Proteins only.
 
-Nothing that decides whether an annotation is right is written here. The
-peptide, its modifications and the mass check are psm_spectrum's
-`_validated_psm`, the scan is its `read_spectrum`, where the mzML lives is
-run_layout's rule unless --spectra-dir says, and the protein is
-report_accession's `fasta_accession`. A second copy of any of them is how this
-file and the report's spectra section would come to disagree about the same
-PSM. The self-test and its fixture are imported only under --selftest, so an
-export needs neither.
+Nothing that decides whether an annotation is right is written here. The peptide, its
+modifications and the mass check are psm_spectrum's `_validated_psm`, the scan is its
+`read_spectrum`, where the mzML lives is run_layout's rule unless --spectra-dir says, and the
+protein is report_accession's `fasta_accession`. A second copy of any of them is how this file and
+the report's spectra section would come to disagree about the same PSM. The self-test and its
+fixture are imported only under --selftest, so an export needs neither.
 
-Filter order matters. Decoy rows go first, so a decoy of a matching entry is
-never counted a --match hit. The mass check and the mzML lookup run BEFORE the
-best-PSM-per-peptide pick, so a PSM that can never be written cannot take the
-slot of one that can. Every drop is printed and stamped in the MGF header, and
-rows read always equal the drops plus the spectra written.
+Filter order matters. Decoy rows go first, then contaminants, which the report's spectra leave
+out too (D-F24), so neither is counted a --match hit; a contaminant still names its scan's best
+peptide. The mass check and the mzML lookup run BEFORE the best-PSM-per-peptide pick, so a PSM
+that can never be written cannot take the slot of one that can. Every drop is printed and stamped
+in the MGF header, and rows read always equal the drops plus the spectra written.
 
-A DDA+ psm.tsv holds up to five ranks of one scan, the rank named only by the
-row's Spectrum File (report_psms.psm_rank). Only rank 1 is exported by default:
-a rank 2 to 5 PSM is a co-isolated peptide a better-scoring one outranks on the
-same spectrum, and written unmarked it would hand the validator a chimeric
-spectrum annotated with the weaker peptide. Ranks 2 and up are a named drop.
---all-ranks exports them, and marks every record with RANK= and with the best
-non-decoy peptide of its scan, taken over every row before --match, so a rank 2
-whose rank 1 is canonical still says so. A scan is (run, scan), whatever charge
-a PSM gave it, so a pick on a scan a better-scoring peptide took is dropped
-before its protein's limit and never fills a protein's place. A scan taken that
-way and an unreadable scan are the only unwritable picks found after the pick;
-they are counted, not replaced.
+A DDA+ psm.tsv holds up to five ranks of one scan, the rank named only by the row's Spectrum
+File (report_psms.psm_rank). Only rank 1 is exported by default: a rank 2 to 5 PSM is a
+co-isolated peptide a better-scoring one outranks on the same spectrum, and written unmarked it
+would hand the validator a chimeric spectrum annotated with the weaker peptide. Ranks 2 and up are
+a named drop. --all-ranks exports them, and marks every record with RANK= and with the best
+non-decoy peptide of its scan, taken over every row before --match, so a rank 2 whose rank 1 is
+canonical still says so. A scan is (run, scan), whatever charge a PSM gave it, so a pick on a scan
+a better-scoring peptide took is dropped before its protein's limit and never fills a protein's
+place. A scan taken that way and an unreadable scan are the only unwritable picks found after the
+pick; they are counted, not replaced.
+
+Three keys are for a person reading the record, and only export_mgf's own checks read them:
+PROBABILITY, and --all-ranks' SCAN_BEST_HYPERSCORE and SCAN_BEST_RANK. The validator page's model
+weighs none of them, and validate_spectra reads only RANK and SCAN_BEST_PEPTIDE of the rank keys.
 
 SEQ is ProForma 2 with SIGNED deltas, never FragPipe's `Modified Peptide`,
 whose brackets hold absolute masses (`n[43]M[147]...`). The browser tool
 rejects an unsigned bracket for exactly that reason.
+
+PEPMASS is the row's Calibrated Observed M/Z, the precursor m/z MSFragger held to its tolerance
+once it had calibrated the run. The uncalibrated Observed M/Z put 323 of one real run's 40,883
+picks over 20 ppm from their peptide, the calibrated none. A row without it gives its Observed
+M/Z, else its Calculated M/Z, and names that column in PEPMASS_SOURCE. The peaks stay the mzML's.
 """
 
 import argparse
 import os
 import re
 import sys
-import tempfile
 from collections import Counter, namedtuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from export_lists import read_first, read_list, read_scans  # noqa: E402
 from psm_spectrum import (  # noqa: E402
-    AA,
     MASS_CHECK_TOL,
     MZML_SUFFIX,
     _find_mzml,
     _validated_psm,
-    mzml_reader,
     parse_mods,
     peptide_mass,
+    proforma,
     read_spectrum,
-    write_mzml,
+    require_mzml_reader,
 )
-from report_accession import fasta_accession, is_decoy_row  # noqa: E402
+from report_accession import fasta_accession, is_contaminant_row, is_decoy_row  # noqa: E402
 from report_psms import _num, _psm_rows, psm_rank, psm_tables, spectrum_parts  # noqa: E402
-from run_layout import MANIFEST, input_dirs, load_manifest, run_dir_for  # noqa: E402
+from run_layout import MANIFEST, holds_spectra, resolve_data_dirs  # noqa: E402
 
 PER_PROTEIN = 3
-MAX_SPECTRA = 500
+MAX_SPECTRA = 1000
 MATCH_PRIMARY = ("Protein ID", "Protein")
 MATCH_MAPPED = "Mapped Proteins"
 USAGE_ERROR = 2  # argparse's exit status for p.error
@@ -89,13 +93,15 @@ PROB_COLS = ("PeptideProphet Probability", "Probability")
 
 READ = "psm.tsv rows read"
 DECOY = "rows of decoy PSMs"
+CONTAM = "rows of contaminant PSMs, their Protein tagged contam_"
 RAGGED = "rows whose field count differs from the header"
 RANKED = "rows at DDA+ rank 2 or above, exported only with --all-ranks"
 NO_MATCH = "rows not matching --match"
 NO_CALC = "rows with no Calculated Peptide Mass, so no mass check"
 MASS = "rows failing the mass check"
 UNPARSED = "rows with an unparseable peptide, modification or Spectrum id"
-NO_PEPMASS = "rows with neither Observed nor Calculated M/Z"
+PEPMASS_FROM = ("Calibrated Observed M/Z", "Observed M/Z", "Calculated M/Z")  # the first it has
+NO_PEPMASS = "rows with no Calibrated Observed, Observed or Calculated M/Z"
 NO_MZML = "rows whose run has no <run>_uncalibrated.mzML or <run>.mzML"
 MAPPED_ONLY = "rows matching --match only through Mapped Proteins, labelled by Protein ID"
 NOT_BEST = "rows not the best-Hyperscore PSM of their peptide"
@@ -103,40 +109,25 @@ SHARED_SCAN = "picks whose scan is taken by a better-scoring peptide"
 BEYOND = "peptides beyond --per-protein"
 CAP = "spectra dropped by --max-spectra"
 UNREADABLE = "scans unreadable in their mzML"
+UNCALIBRATED = "PEPMASS from Observed M/Z, no Calibrated Observed M/Z"
 FALLBACK = "PEPMASS from Calculated M/Z, no Observed M/Z"
 NO_RT = "spectra with no RTINSECONDS, Retention blank or not a number"
+UNLISTED = "rows not listed in --scans"  # these two only under --scans
+MISSING = "PSMs --scans lists that no psm.tsv row wrote"
 WRITTEN = "spectra written"
-PRE_PICK = (DECOY, RAGGED, RANKED, NO_MATCH, NO_CALC, MASS, UNPARSED, NO_PEPMASS, NO_MZML)
+PRE_PICK = (DECOY, CONTAM, RAGGED, RANKED, NO_MATCH, NO_CALC, MASS, UNPARSED, NO_PEPMASS, NO_MZML)
 POST_PICK = (SHARED_SCAN, BEYOND, CAP, UNREADABLE)
 DROPS = (*PRE_PICK, NOT_BEST, *POST_PICK)
-ORDER = (READ, *PRE_PICK, MAPPED_ONLY, NOT_BEST, *POST_PICK, FALLBACK, NO_RT, WRITTEN)
+ORDER = (READ, *PRE_PICK, MAPPED_ONLY, NOT_BEST, *POST_PICK, UNCALIBRATED, FALLBACK, NO_RT, WRITTEN)
 RANK_KEYS = frozenset({"rank", "scan_best_peptide", "scan_best_hyperscore", "scan_best_rank"})
+# first: (path, {accession: whether every peptide goes}) of --first; scans: (path, {(run, scan,
+# rank)}) of --scans; each None when not given.
 Limits = namedtuple(
-    "Limits", "per_protein max_spectra all_ranks", defaults=(PER_PROTEIN, MAX_SPECTRA, False)
+    "Limits",
+    "per_protein max_spectra all_ranks first scans",
+    defaults=(PER_PROTEIN, MAX_SPECTRA, False, None, None),
 )
 DEFAULTS = Limits()
-
-
-def proforma(pep, res, nterm, cterm):
-    """ProForma 2 with signed 4-decimal deltas, read off parse_mods' output.
-
-    Args:
-        pep: Bare peptide sequence.
-        res: Per-residue masses with their modifications added, from parse_mods.
-        nterm: N-terminal delta.
-        cterm: C-terminal delta.
-
-    Returns:
-        The ProForma string. A delta is a residue's mass minus the bare residue,
-        so two modifications on one residue arrive already summed into one bracket.
-    """
-    out = [f"[{nterm:+.4f}]-"] if round(nterm, 4) else []
-    for aa, mass in zip(pep, res, strict=True):
-        delta = mass - AA[aa]
-        out.append(f"{aa}[{delta:+.4f}]" if round(delta, 4) else aa)
-    if round(cterm, 4):
-        out.append(f"-[{cterm:+.4f}]")
-    return "".join(out)
 
 
 def _why_invalid(row):
@@ -183,7 +174,7 @@ def _writable(row, pattern, data_dirs, mzml_of, counts):
     if parsed is None:
         counts[_why_invalid(row)] += 1
         return None
-    if not (_number(row, "Observed M/Z") or _number(row, "Calculated M/Z")):
+    if not any(_number(row, c) for c in PEPMASS_FROM):
         counts[NO_PEPMASS] += 1
         return None
     run = parsed[4]
@@ -207,7 +198,28 @@ def _scan_best(row, scans):
         scans[key] = here
 
 
-def best_per_peptide(workdir, pattern, data_dirs, counts, all_ranks=False):
+def _listed(row):
+    """The row's (run, scan, rank), the key --scans lists a PSM by, or None."""
+    spectrum = spectrum_parts(row)
+    return (spectrum[0], spectrum[1], psm_rank(row) or 1) if spectrum else None
+
+
+def _kept(row, wanted, all_ranks, counts):
+    """Whether the row goes on to the pick, else its reason counted.
+
+    Under --scans a listed row goes whatever its protein or rank, since the judge judged it; else a
+    contaminant goes never, and a DDA+ rank 2 or above only with --all-ranks.
+    """
+    if wanted is not None:
+        counts[UNLISTED] += _listed(row) not in wanted
+        return _listed(row) in wanted
+    if is_contaminant_row(row) or (not all_ranks and (psm_rank(row) or 1) > 1):
+        counts[CONTAM if is_contaminant_row(row) else RANKED] += 1
+        return False
+    return True
+
+
+def best_per_peptide(workdir, pattern, data_dirs, counts, all_ranks=False, wanted=None):
     """Each peptide's best writable PSM, from every <experiment>/psm.tsv under workdir.
 
     Args:
@@ -216,6 +228,7 @@ def best_per_peptide(workdir, pattern, data_dirs, counts, all_ranks=False):
         data_dirs: Directories searched for each run's mzML, by psm_spectrum._find_mzml.
         counts: Counter that receives every reason a row was not kept.
         all_ranks: Keep DDA+ ranks 2 and up instead of counting them a drop.
+        wanted: read_scans' {(run, scan, rank)}, the only rows kept, each its own key; or None.
 
     Returns:
         ({(accession, peptide): (row, parsed, mzml, match)}, {run: its mzML, or None},
@@ -231,13 +244,16 @@ def best_per_peptide(workdir, pattern, data_dirs, counts, all_ranks=False):
                 counts[DECOY] += 1
                 continue
             _scan_best(row, scans)
-            if not all_ranks and (psm_rank(row) or 1) > 1:
-                counts[RANKED] += 1
+            if not _kept(row, wanted, all_ranks, counts):
                 continue
             ok = _writable(row, pattern, data_dirs, mzml_of, counts)
             if ok is None:
                 continue
-            key = (fasta_accession(row.get("Protein ID", "").strip()), ok[0][0])
+            key = (
+                _listed(row)
+                if wanted is not None
+                else (fasta_accession(row.get("Protein ID", "").strip()), ok[0][0])
+            )
             prev = best.get(key)
             if prev is None or _num(row, "Hyperscore") > _num(prev[0], "Hyperscore"):
                 best[key] = (row, *ok)
@@ -251,29 +267,39 @@ def _rank(pick):
     return -_num(pick[0], "Hyperscore"), pick[0].get("Spectrum", "")
 
 
-def select(best, per_protein, max_spectra, counts):
+def select(best, per_protein, max_spectra, counts, first=None):
     """Each scan once, then the per_protein best peptides of each protein, then max_spectra.
 
-    One walk in Hyperscore order tests each pick for a scan, (run, scan), already taken before its
-    protein's limit, so a pick that cannot be written never fills a protein's last place, and
-    a pick its protein's limit drops never takes a spectrum.
+    One walk tests each pick for a scan, (run, scan), already taken before its protein's limit, so a
+    pick that cannot be written never fills a protein's last place, and a pick its protein's limit
+    drops never takes a spectrum. The walk takes first's proteins before the rest, then Hyperscore
+    order, so the cap never drops a low-scoring protein a reader asked for; a protein first marks
+    True has no per_protein limit.
 
     Args:
         best: Output of best_per_peptide.
         per_protein: Distinct peptides kept per protein.
         max_spectra: Hard cap on spectra written.
         counts: Counter that receives what each limit dropped.
+        first: read_first's {accession: every peptide}, or None.
 
     Returns:
-        [(row, parsed, mzml, match)] in descending Hyperscore.
+        [(row, parsed, mzml, match)]: first's every-peptide proteins, its others, then the rest,
+        each part in descending Hyperscore.
     """
+    first = first or {}
     taken, kept, chosen = set(), Counter(), []
+
+    def tier(acc):
+        return 0 if first.get(acc) else 1 if acc in first else 2
+
     # (accession, peptide) breaks a tie, so which pick takes a spectrum never follows file order.
-    for (acc, _pep), pick in sorted(best.items(), key=lambda item: (*_rank(item[1]), item[0])):
+    order = sorted(best.items(), key=lambda item: (tier(item[0][0]), *_rank(item[1]), item[0]))
+    for (acc, _pep), pick in order:
         scan = pick[1][4:6]
         if scan in taken:
             counts[SHARED_SCAN] += 1
-        elif kept[acc] >= per_protein:
+        elif kept[acc] >= per_protein and not first.get(acc):
             counts[BEYOND] += 1
         else:
             taken.add(scan)
@@ -346,17 +372,15 @@ def mgf_record(row, parsed, mz, inten, counts, keys):
         keys: record_keys' lines for this pick.
 
     Returns:
-        The record as text. A theoretical PEPMASS is marked by a key inside the block, because
-        a parser drops every line outside it.
+        The record as text. A PEPMASS that is not the calibrated m/z names its column in a key
+        inside the block, because a parser drops every line outside it.
     """
     pep, res, nt, ct, _run, scan, z_str = parsed
-    lines = ["BEGIN IONS", f"TITLE={row['Spectrum']}"]
-    pepmass = _number(row, "Observed M/Z")
-    if pepmass:
-        lines.append(f"PEPMASS={pepmass}")
-    else:
-        counts[FALLBACK] += 1
-        lines += [f"PEPMASS={_number(row, 'Calculated M/Z')}", "PEPMASS_SOURCE=Calculated M/Z"]
+    col = next(c for c in PEPMASS_FROM if _number(row, c))
+    lines = ["BEGIN IONS", f"TITLE={row['Spectrum']}", f"PEPMASS={_number(row, col)}"]
+    if col != PEPMASS_FROM[0]:
+        counts[UNCALIBRATED if col == PEPMASS_FROM[1] else FALLBACK] += 1
+        lines.append(f"PEPMASS_SOURCE={col}")
     lines += [
         f"CHARGE={int(_num(row, 'Charge') or z_str)}+",
         f"SEQ={proforma(pep, res, nt, ct)}",
@@ -397,10 +421,19 @@ def export(workdir, data_dirs, pattern, out, limits=DEFAULTS):
         None}), each run also named with its file in the MGF's header.
     """
     counts = Counter()
-    best, runs, scans = best_per_peptide(workdir, pattern, data_dirs, counts, limits.all_ranks)
-    counts[NOT_BEST] = counts[READ] - len(best) - sum(counts[k] for k in PRE_PICK)
-    picks = select(best, limits.per_protein, limits.max_spectra, counts)
-    records = read_records(picks, counts, lambda p: record_keys(p, scans, limits.all_ranks))
+    wanted = limits.scans[1] if limits.scans else None
+    best, runs, scans = best_per_peptide(
+        workdir, pattern, data_dirs, counts, limits.all_ranks, wanted
+    )
+    counts[NOT_BEST] = counts[READ] - len(best) - sum(counts[k] for k in (*PRE_PICK, UNLISTED))
+    first = limits.first[1] if limits.first else None
+    if wanted is None:
+        picks = select(best, limits.per_protein, limits.max_spectra, counts, first)
+    else:  # every listed PSM, whatever the limits: each peptide the report lists needs its own
+        picks = sorted(best.values(), key=_rank)
+        counts[MISSING] = len(wanted) - len(best)
+    ranked = limits.all_ranks or wanted is not None
+    records = read_records(picks, counts, lambda p: record_keys(p, scans, ranked))
     counts[WRITTEN] = len(records)
     ranks = "--all-ranks, every record marked RANK" if limits.all_ranks else "DDA+ rank 1 only"
     head = [
@@ -409,6 +442,12 @@ def export(workdir, data_dirs, pattern, out, limits=DEFAULTS):
         f"--per-protein {limits.per_protein}, --max-spectra {limits.max_spectra}, {ranks}",
         f"mzML from {', '.join(data_dirs)}",
     ]
+    if limits.scans:
+        head[2] = f"--scans {limits.scans[0]}: {len(wanted):,} PSMs, no limit; each marked RANK"
+    if limits.first:
+        every = sum(first.values())
+        n_first = len(first)
+        head.insert(3, f"--first {limits.first[0]}: {n_first:,} first, {every:,} with each peptide")
     head += [f"run {run}: {path or 'no mzML found'}" for run, path in sorted(runs.items())]
     head += [f"{counts[k]:,} {k}" for k in ORDER]
     head += [f"{n:,} {k}" for k, n in sorted(counts.items()) if k not in ORDER]
@@ -425,35 +464,6 @@ def _comment(text):
     return "# " + text.replace("%", "%25").replace("=", "%3D")
 
 
-def resolve_data_dirs(workdir, given):
-    """--spectra-dir as given, else run_layout's rule: the input dirs in this run's manifest.
-
-    Args:
-        workdir: FragPipe results directory, <proj>/results/<name>.
-        given: Directories from --spectra-dir, possibly empty.
-
-    Returns:
-        (directories, where they came from, or why there are none).
-    """
-    if given:
-        return given, "--spectra-dir"
-    run_dir = run_dir_for(workdir)
-    if not run_dir:
-        return [], "no launcher run directory, <proj>/runs/<name>, beside this results directory"
-    manifest = os.path.join(run_dir, MANIFEST)
-    dirs = input_dirs(load_manifest(manifest))
-    return dirs, manifest if dirs else f"no input file named in {manifest}"
-
-
-def _holds_spectra(folder):
-    """Whether folder directly holds an .mzML file, as each name _find_mzml opens ends."""
-    try:
-        names = os.listdir(folder)
-    except OSError:
-        return False
-    return any(n.endswith(".mzML") and os.path.isfile(os.path.join(folder, n)) for n in names)
-
-
 def _spectra_dirs(p, args):
     """The folders each run's mzML is looked for in, or a stop that says what to pass instead."""
     data_dirs, source = resolve_data_dirs(args.workdir, args.spectra_dir)
@@ -462,7 +472,7 @@ def _spectra_dirs(p, args):
     hint = f"pass --spectra-dir DIR, the folder holding each <run>{MZML_SUFFIX} or <run>.mzML"
     if not data_dirs:
         p.error(f"{source}; {hint}")
-    if not any(_holds_spectra(d) for d in data_dirs):
+    if not any(holds_spectra(d) for d in data_dirs):
         p.error(f"no *.mzML directly in {', '.join(data_dirs)}; {hint}")
     return data_dirs
 
@@ -479,29 +489,6 @@ def _check_paths(p, args):
     for folder in args.spectra_dir:
         if not os.path.isdir(folder):
             p.error(f"--spectra-dir {folder} is not a directory")
-
-
-def require_mzml_reader():
-    """Stop unless this Python's pyteomics can open an indexed mzML.
-
-    read_spectrum turns every failure into "no spectrum", which is right for one bad
-    scan in the report. Here a missing pyteomics, or pyteomics 5 without psims, would
-    be counted as every scan unreadable and blamed on the mzML. The probe is a
-    one-scan file psm_spectrum writes, opened the way every scan is, so a run reads
-    no fixture and the network is no more asked here than for a scan.
-    """
-    try:
-        from pyteomics import auxiliary, mzml  # noqa: PLC0415  optional, as in psm_spectrum
-    except ImportError as exc:
-        sys.exit(f"export_mgf.py: {sys.executable} cannot import pyteomics.mzml: {exc}")
-    with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, "probe.mzML")
-        write_mzml(path, [(1, [100.0], [1.0])])
-        try:
-            with mzml_reader(path, mzml):
-                pass
-        except auxiliary.PyteomicsError as exc:
-            sys.exit(f"export_mgf.py: {sys.executable} cannot read mzML: {exc}")
 
 
 def _parser():
@@ -544,6 +531,19 @@ def _parser():
         help="export DDA+ ranks 2 to 5 too, each record marked RANK= and with its scan's best "
         "non-decoy peptide; by default only rank 1 is exported",
     )
+    p.add_argument(
+        "--first",
+        metavar="TSV",
+        help="proteins exported before every other, by its accession column; a yes in its every "
+        "column exports each of that protein's peptides. run_report writes spectra_first.tsv",
+    )
+    p.add_argument(
+        "--scans",
+        metavar="TSV",
+        help="export exactly the PSMs validate_spectra's <prefix>_peptides.tsv names, each "
+        "peptide's best_run, best_scan and best_rank, with no --per-protein or --max-spectra "
+        "limit: the judging job's spectra_all.mgf, which the report draws from on demand",
+    )
     p.add_argument("--out", help="the .mgf to write")
     p.add_argument("--selftest", action="store_true", help="run the self-test and exit")
     return p
@@ -574,13 +574,16 @@ def main(argv=None):
     _check_paths(p, args)
     require_mzml_reader()
     data_dirs = _spectra_dirs(p, args)
-    limits = Limits(args.per_protein, args.max_spectra, args.all_ranks)
+    first = args.first and read_list(p, "--first", args.first, read_first, "an accession column")
+    scans = args.scans and read_list(
+        p, "--scans", args.scans, read_scans, "best_run, best_scan and best_rank columns"
+    )
+    limits = Limits(
+        args.per_protein, args.max_spectra, args.all_ranks, first or None, scans or None
+    )
     counts, runs = export(args.workdir, data_dirs, pattern, args.out, limits)
-    for k in ORDER:
+    for k in (*ORDER, *sorted(k for k in counts if k not in ORDER)):
         print(f"[export-mgf] {counts[k]:>9,}  {k}")
-    for k, n in sorted(counts.items()):
-        if k not in ORDER:
-            print(f"[export-mgf] {n:>9,}  {k}")
     for run, path in sorted(runs.items()):
         print(f"[export-mgf] run {run}: {path or 'no mzML found'}")
     if not counts[WRITTEN]:

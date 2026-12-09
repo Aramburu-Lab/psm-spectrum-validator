@@ -103,7 +103,8 @@ def check_planted(em, tmp):
     expect = {em.READ: 14, em.DECOY: 1, em.RAGGED: 1, em.RANKED: 2, em.NO_MATCH: 1,
               em.NO_CALC: 1, em.MASS: 1, em.UNPARSED: 0, em.NO_PEPMASS: 1, em.NO_MZML: 1,
               em.MAPPED_ONLY: 2, em.NOT_BEST: 0, em.SHARED_SCAN: 0, em.BEYOND: 0, em.CAP: 0,
-              em.UNREADABLE: 1, em.FALLBACK: 1, em.NO_RT: 1, em.WRITTEN: 4}  # fmt: skip
+              em.UNREADABLE: 1, em.UNCALIBRATED: 1, em.FALLBACK: 1, em.NO_RT: 1,
+              em.WRITTEN: 4}  # fmt: skip
     for limits, ranked, shared, extra in (
         (em.Limits(), 2, 0, frozenset()),
         # Under --all-ranks the two rank 2 picks are on spectra a better peptide took.
@@ -183,7 +184,7 @@ def check_mzml_names(em, tmp):
         if name == "plain":
             os.rename(uncal, plain)
         elif name == "both":
-            em.write_mzml(plain, [(s, mz, [2 * i for i in inten]) for s, mz, inten in fx.SCANS])
+            fx.write_mzml(plain, [(s, mz, [2 * i for i in inten]) for s, mz, inten in fx.SCANS])
         out = os.path.join(tmp, f"{name}.mgf")
         _counts, runs = em.export(work, [data], re.compile("XORF"), out)
         read = plain if name == "plain" else uncal
@@ -232,7 +233,7 @@ def check_nothing_written(em, tmp, bare):
     """
     kept, elsewhere = os.path.join(tmp, "kept_empty.mgf"), os.path.join(tmp, "elsewhere")
     os.mkdir(elsewhere)
-    em.write_mzml(os.path.join(elsewhere, "runZ_uncalibrated.mzML"), fx.SCANS)
+    fx.write_mzml(os.path.join(elsewhere, "runZ_uncalibrated.mzML"), fx.SCANS)
     with open(kept, "w", encoding="utf-8") as fh:
         fh.write("an earlier export\n")
     err = io.StringIO()

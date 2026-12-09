@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PSM Spectrum Validator</title>
-<meta id="release" name="release" content="2026-11-20" data-build="38731f2b">
+<meta id="release" name="release" content="2026-11-27" data-build="f73612ed">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: one bench. Settings across the top, the spectrum list on the left, one large annotated
@@ -478,7 +478,7 @@ dialog.note p{margin:10px 0 0}
       <svg id="plot" role="img" tabindex="0" data-t-label="interface.plot.label"></svg>
       <div id="readout" class="readout"></div>
     </div>
-    <div class="legend" id="legend">
+    <div class="legend" id="legend"><template id="legend-keys">
       <button type="button" class="lg" data-hide="b" aria-pressed="true"><i style="background:var(--b)"></i><span data-t="interface.legend.b"></span></button>
       <button type="button" class="lg" data-hide="y" aria-pressed="true"><i style="background:var(--y)"></i><span data-t="interface.legend.y"></span></button>
       <span class="lgq"><button type="button" class="lg" data-hide="other" aria-pressed="true"><i style="background:var(--ion-other)"></i><span data-t="interface.legend.other"></span></button><button type="button" class="qmark" data-setterm="other" data-t-label="interface.legend.other.explain" aria-expanded="false" aria-controls="legendgloss">?</button></span>
@@ -489,7 +489,7 @@ dialog.note p{margin:10px 0 0}
       <button type="button" class="lg" data-hide="gap-full" aria-pressed="true"><svg class="gapkey" viewBox="0 0 6 16" aria-hidden="true"><line class="gap" x1="3" x2="3" y1="0" y2="16"/></svg><span data-t="interface.legend.missing"></span></button>
       <button type="button" class="lg" data-hide="gap-y" aria-pressed="true"><svg class="gapkey" viewBox="0 0 6 16" aria-hidden="true"><line class="gap" x1="3" x2="3" y1="0" y2="8"/></svg><span data-t="interface.legend.missing.y"></span></button>
       <button type="button" class="lg" data-hide="gap-b" aria-pressed="true"><svg class="gapkey" viewBox="0 0 6 16" aria-hidden="true"><line class="gap" x1="3" x2="3" y1="8" y2="16"/></svg><span data-t="interface.legend.missing.b"></span></button>
-      <button type="button" class="lg" data-hide="modified" aria-pressed="true"><b class="dot" style="background:var(--muted);width:5.1px;height:5.1px"></b><span data-t="interface.legend.modified"></span></button>
+      <button type="button" class="lg" data-hide="modified" aria-pressed="true"><b class="dot" style="background:var(--muted);width:5.1px;height:5.1px"></b><span data-t="interface.legend.modified"></span></button></template>
       <span class="hint" id="hint"></span><div class="highlightsel" id="highlightSel"><button id="highlight" class="btn ghost small" type="button" aria-expanded="false" aria-controls="highlightMenu" data-t="interface.toolbar.highlight"></button><div id="highlightMenu" class="highlightmenu" role="group" aria-labelledby="highlight" hidden><label><input type="checkbox" value="P"><span data-t="interface.toolbar.highlight.proline"></span></label><label><input type="checkbox" value="KR"><span data-t="interface.toolbar.highlight.kr"></span></label><label><input type="checkbox" value="iso"><span data-t="interface.toolbar.highlight.isotopes"></span></label><label><input type="checkbox" value="full"><span data-t="interface.toolbar.highlight.full"></span></label><label><input type="checkbox" value="y"><span data-t="interface.toolbar.highlight.y"></span></label><label><input type="checkbox" value="b"><span data-t="interface.toolbar.highlight.b"></span></label></div></div><button id="clearSel" class="btn ghost small" type="button" data-t="interface.toolbar.clear"></button><button id="zoomReset" class="btn ghost small" type="button" hidden data-t="interface.toolbar.zoom"></button><button id="saveSvg" class="btn ghost small" type="button" data-t="interface.toolbar.svg"></button><button id="savePdf" class="btn ghost small" type="button" data-t="interface.toolbar.pdf"></button>
     </div>
     <section id="legendgloss" class="setgloss" aria-live="polite" hidden></section>
@@ -2673,10 +2673,10 @@ with two buttons: there `{n}` is the spectra whose answers it would replace, and
 No BEGIN IONS ... END IONS records found in {source}.
 
 ## interface.load.done
-**{source}**: {n} spectra.
+**{source}**: {n} {n|spectrum|spectra}.
 
 ## interface.load.done.unreadable
-**{source}**: {n} spectra, {bad} of them cannot be checked and say why.
+**{source}**: {n} {n|spectrum|spectra}, {bad} of them cannot be checked and say why.
 
 ## interface.load.replace
 Loading {source} replaces your answers on {n} {n|spectrum|spectra}.
@@ -2692,6 +2692,35 @@ Replace them
 
 ## interface.load.replace.no
 Keep working
+
+# Opened from a run report's link (D-F107)
+
+## interface.link.opened
+Opened from **{source}** at the judging job's settings, where it said **{verdict}**.
+
+## interface.link.same
+This page agrees. Change the settings to see how the verdict moves.
+
+## interface.link.differs
+This page says **{now}** instead. Change the settings to see how the verdict moves.
+
+## interface.link.build
+The job ran page build {page}; this page is build {build}.
+
+## interface.link.source
+a run report
+
+## interface.link.verdict.unknown
+a verdict this page does not know
+
+## interface.link.unreadable
+The link's spectrum could not be read, so the example set is shown instead.
+
+## interface.link.version
+The link was made for another version of this page, so the example set is shown instead.
+
+## interface.link.empty
+The link holds no BEGIN IONS ... END IONS record, so the example set is shown instead.
 
 # Loading controls
 
@@ -6734,357 +6763,14 @@ function selftest(exampleText) {
 }
 </script>
 
-<script>
+<script id="draw">
 "use strict";
-// b and y in their ion colours, as Rytis set it on 2026-11-02: a lower-case b or y standing alone, as in "b ions", "b and
-// y" or *b*, and an ion name, b or y and its number with its charge and loss, as y6, y8²⁺ or b1−2H₂O, whole. A tag passes
-// untouched, as does an entity and the text of a textarea, script, style, svg, code or pre; no other letter or word is
-// touched, a peptide being upper case. Markup written into the cards, the path, the list, the rules, the Information
-// panel, the legend's explanations and the markup's own words comes through ionTint; the head, the banner, the
-// citation, the coverage reading's options and the note window's lines are written as they are.
-const ION_WORDS = /&#?\w+;|(?<![\p{L}\p{N}_\\])([by])(?:\d+(?:[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]|−\d*[A-Z][A-Za-z₀-₉]*)*)?(?![\p{L}\p{N}_])/gu;
-const ionTint = html => html.replace(/<(textarea|script|style|svg|code|pre)\b[\s\S]*?<\/\1>|<[^>]*>|[^<]+/gi, part =>
-  (part[0] === "<" ? part : part.replace(ION_WORDS, (m, s) => (s ? `<span class="ion-${s}">${m}</span>` : m))));
-const setHtml = (el, html) => { el.innerHTML = ionTint(html); };
-// The same door for an element written whole, as the list writes one of its items.
-const setOuter = (el, html) => { el.outerHTML = ionTint(html); };
-// The markup names its words by key, data-t for an element's text and data-t-label for its aria-label, so they live
-// only in the text files. A <span data-t> beside an input or a swatch gives way to its words, so the element holds them
-// itself: a reading of the page by each element's own text, as a browser agent's is, then still finds the legend's
-// and the fields' names.
-// Where b or y in the words needs a span of its own, a span keeps them together instead, so a flex row such as a
-// legend key does not set its words apart.
-for (const el of document.querySelectorAll("[data-t]")) {
-  const html = ionTint(textEsc(tx(el.dataset.t)));
-  if (el.tagName === "SPAN" && !html.includes("<")) el.replaceWith(tx(el.dataset.t)); else el.innerHTML = html;
-}
-for (const el of document.querySelectorAll("[data-t-label]")) el.setAttribute("aria-label", tx(el.dataset.tLabel));
-// The page's 150% needs a browser whose getBoundingClientRect follows CSS zoom, as Chromium 128 and Safari 26.4 on
-// do; in an older one the plot's clicks would land beside their peaks, and in one without zoom the breakpoints
-// would be off, so there the page falls back to 100% and browser zoom does the rest.
-{
-  const root = document.documentElement, want = parseFloat(getComputedStyle(root).getPropertyValue("--page-zoom")) || 1;
-  const zoomed = Math.abs(parseFloat(getComputedStyle(root).zoom) - want) < 0.01 && root.getBoundingClientRect().width > innerWidth * 0.8;
-  if (want !== 1 && !zoomed) root.style.setProperty("--page-zoom", "1");
-}
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-// source is the loaded file's name, as the banners say it. Nothing on the page reads it back; the flow test reads it
-// to tell which load happened, and loadControls keeps the controls file's beside its spectra for the same reason.
-const S = {specs: [], source: "", cur: 0, cfg: {...DEFAULTS}, walks: new Map(), zoom: null,
-  cursor: null, rcursor: null, hover: null, evLit: null, hide: new Set(), isoGlow: false, gapGlow: new Set(), gapAuto: null, setGloss: null, pending: null, bannerHtml: "", gloss: null, lastGif: -1, glow: new Set(),
-  controls: null, ctlMatch: new Map(), ctlCache: new Map()};
+/* The spectrum as a figure: the sequence ladder, the peaks and their labels, the pins, and the saved SVG and PDF. Every
+   function here takes what it draws and how as arguments and reads no page state, so the page below and the launcher's
+   run report (scripts/python/report_bench.py) both draw a spectrum through drawSpectrum and save it through figureOf,
+   and neither holds a copy. It needs the model block's functions and words, and the page's stylesheet, whose classes
+   the marks carry and whose computed styles figureOf saves. */
 const NS = "http://www.w3.org/2000/svg";
-// A group of the reply's pointers flows into columns when its longest note is at most this many characters, and keeps
-// one a line otherwise. On the examples' replies the labels flow, an ion's of 17 to 22 characters and an unannotated
-// peak's of 34 or 35, and the few sentences as short, such as "b3 indicates none of P, K or R"; the proline notes run
-// from 61 characters, and every gap description of 36 or fewer shares its group with a longer note.
-const COLUMN_NOTE = 36;
-const POINTER_HEAD = Object.fromEntries(["b", "y", "other"].map(g => [g, txh(`reply.group.${g}`)]));
-const cfgKey = c => `${c.thresholdPct}|${c.prominentPct}|${c.tol}|${c.tolUnit}|${c.nearlyPct}|${c.coverMode}|${c.majorGap}`;
-const cfgVals = c => ({threshold: c.thresholdPct, prominent: c.prominentPct, tol: c.tol, unit: c.tolUnit, nearly: c.nearlyPct,
-  coverage: COVER_MODES[c.coverMode].short, major: c.majorGap});
-// The settings as words, plain for the files, and as markup, each value a link to its control, for the cards.
-const cfgText = c => tx("reply.settings", cfgVals(c)), cfgHtml = c => txh("reply.settings", cfgVals(c));
-// ponytail: a 40-entry first-in first-out cache; enough for a slider sweep plus every judged card.
-const cache = new Map();
-
-/** The model's reading of spectrum i under cfg, or null when the record cannot be read. */
-function assessFor(i, cfg) {
-  const s = S.specs[i], key = `${i}|${cfgKey(cfg)}`;
-  if (s.error) return null;
-  if (!cache.has(key)) {
-    try { cache.set(key, assess(s, cfg)); } catch (e) { s.error = tx("model.unreadable", {reason: e.message}); return null; }
-    if (cache.size > 40) cache.delete(cache.keys().next().value);
-  }
-  return cache.get(key);
-}
-const assessment = () => assessFor(S.cur, S.cfg);
-// A judged step keeps the settings it was judged under, so moving the slider later does not
-// rewrite an answer already given.
-const stepCfg = st => st.cfg || S.cfg;
-// A statement counts once it is complete; until then the step is judged on its answer alone.
-function claimOf(st) {
-  return answerAlone(st) ? null : statementOf(st);
-}
-/** The statement a step's reasoning makes, once complete, else null. */
-function statementOf(st) {
-  const c = st.claim, kind = BUILDERS[st.node];
-  // A No on extra peaks, gap explanations, peaks beyond the end or peaks in the gaps says one statement of its own, as
-  // Rytis set them on 2026-11-03, about the marks.
-  if (st.answer === "no" && NO_KIND[st.node]) return c.says ? {kind: NO_KIND[st.node], says: c.says} : null;
-  // "In some of them" names which, and the statement is about each one named.
-  const named = PICKS.has(st.node) && c.quant === "some" ? c.subset.filter(k => st.sel.peaks.includes(k)) : null;
-  if (kind === "signal") return c.quant && c.signal && (!named || named.length) ? {kind, quant: c.quant, signal: c.signal, ...(named ? {subset: named} : {})} : null;
-  // Unannotated ions, as Rytis set it on 2026-11-02: the one statement the answer takes, about the marked ions.
-  if (kind === "between") return c.between ? {kind, says: st.answer} : null;
-  // At or above the prominent line argues that there are prominent peaks in the gaps, lower that there are not.
-  if (kind === "unannot") return c.signal ? {kind: "signal", quant: "all", signal: c.signal, supports: c.signal === "strong" ? "yes" : "no"} : null;
-  if (kind === "major") return c.major ? {kind, major: c.major} : null;
-  if (kind === "explain") return st.answer === "yes" && c.reasons.length ? {kind, reasons: c.reasons.slice()} : null;
-  // Coverage, as Rytis set it on 2026-11-02: the statement of each group pressed, one at least.
-  if (kind === "gaps") {
-    const said = ["all", "b", "y"].filter(g => c.series[g]);
-    return said.length ? {kind, ...Object.fromEntries(said.map(g => [g, c.series[g]]))} : null;
-  }
-  if (kind !== "ions") return null;
-  const ids = ionBlocks(st);
-  const done = k => c.ions[k] && c.ions[k].res && c.ions[k].explain;
-  return ids.length && ids.every(done) ? {kind, ions: Object.fromEntries(ids.map(k => [k, c.ions[k]]))} : null;
-}
-function judgeStep(st, i = S.cur) {
-  const A = assessFor(i, stepCfg(st));
-  if (answerAlone(st)) return judgeAnswer(st.answer, A.verdicts[st.node]);
-  return judgeReasoned(st.answer, marksOf(st), A.verdicts[st.node], A.D, st.node, claimOf(st));
-}
-/** A judged step's pointers in the order its reply lists them and the plot numbers them, as Rytis asked on 2026-10-29:
- *  b ions, then y ions, then Other, which holds every other peak and then the pointers that are not peaks: stretches
- *  of the spectrum and places on the sequence. Peaks go by m/z, lowest first, and the rest in the model's order. A
- *  peak's group is its legend class under the step's own settings, so an isotope joins its parent's series. Each item
- *  keeps k, its index in pointAt, which its flash button and its marks on the plot are keyed on, and gets n, the number
- *  it shows in the reply and on its pin, which a pointer on the sequence does not carry. */
-function pointerGroups(st) {
-  const D = assessFor(S.cur, stepCfg(st)).D, groups = {b: [], y: [], other: []};
-  judgeStep(st).pointAt.forEach((e, k) => {
-    const cls = e.kind === "peak" ? peakClass(D, D.peaks[e.i]) : "other";
-    groups[cls === "b" || cls === "y" ? cls : "other"].push({e, k});
-  });
-  let n = 0;
-  return Object.entries(groups).filter(([, items]) => items.length).map(([g, items]) => ({g,
-    items: [...items.filter(x => x.e.kind === "peak").sort((u, v) => u.e.mz - v.e.mz), ...items.filter(x => x.e.kind !== "peak")].map(x => ({...x, n: ++n}))}));
-}
-function walk(k = S.cur) {
-  if (!S.walks.has(k)) S.walks.set(k, {steps: [newStep("q1")], view: 0});
-  return S.walks.get(k);
-}
-function newStep(node) {
-  return {node, answer: null, phase: "ask", sel: {peaks: [], regions: [], residues: []}, cfg: null, claim: freshClaim()};
-}
-const freshClaim = () => ({groups: [], added: {}, quant: null, signal: null, between: false, says: null, series: {all: null, b: null, y: null}, major: null, subset: [], reasons: [], ions: {}, open: null, explain: false});
-// The residues Highlight ... lights, proline or lysine and arginine, on every card since Rytis moved them there from the
-// prominent-ions card on 2026-11-02.
-const activeGlow = () => new Set([...S.glow].flatMap(g => (g === "KR" ? ["K", "R"] : [g])));
-function outcomeOf(w) {
-  if (!w.steps.length || w.steps.some(st => st.phase !== "judged")) return null;
-  const last = w.steps[w.steps.length - 1], nxt = FLOW[last.node][last.answer];
-  return FLOW[nxt] ? null : nxt;
-}
-function viewedStep() { const w = walk(); return w.view < w.steps.length ? w.steps[w.view] : null; }
-function selecting() { const s = viewedStep(); return !S.inspect && !!s && s.phase === "select"; }
-// The step whose marks the plot and the sequence draw: an inspection's while See all questions is open, else the one in
-// view.
-const plotStep = () => (S.inspect ? inspectStep() : viewedStep());
-// Marks a person can make: letters on the major-gaps question after a Yes, peaks and regions elsewhere.
-function pickingLetters() { const s = viewedStep(); return selecting() && s.node === "q7" && s.answer === "yes"; }
-// Major gaps are pointed at by letters and gap explanations answered in words, so neither marks peaks.
-function peaksMarkable() { return selecting() && !["q5", "q7"].includes(viewedStep().node); }
-// On extra peaks and peaks beyond the end, "in some of them" narrows the marks to the peaks picked from its list: those
-// alone are highlighted and judged, and the rest Select all marked stay in the list to pick from. Rytis set it out on
-// 2026-10-28; unannotated ions had it from 2026-10-29 until their card took one statement on 2026-11-02.
-const PICKS = new Set(["q4", "q6"]);
-// The No statements of extra peaks, gap explanations, peaks beyond the end and peaks in the gaps, each a kind of its own,
-// as Rytis set them on 2026-11-03. A No on these was the whole answer from 2026-10-29 and 2026-10-30, marking nothing.
-const NO_KIND = Object.freeze({q4: "extra", q5: "unexplained", q6: "beyond", q8: "ingaps"});
-// The prominent-ions card, as Rytis set it on 2026-11-02: Yes or No is the whole answer unless "Please explain if you
-// can" is pressed. While it is not, the card hides its reasons.
-const hidesReasons = st => !!st && st.node === "q3" && !st.claim.explain;
-// Sent and judged on the answer alone, as Rytis set it on 2026-11-02 once Yes and No send the answer: the prominent ions
-// unless explained with an ion picked, and any answer whose reasoning is not complete. Since 2026-11-03 every other
-// card's defaults complete one, but for a gap-explanations Yes with no missing cleavage to give a reason, and a
-// statement taken back leaves none.
-const answerAlone = st => !!st && ((st.node === "q3" && (!st.claim.explain || !st.sel.peaks.length)) || lacks(st));
-// The marks a step's answer carries, none while the prominent-ions card hides its reasons; the plot, the sequence, Clear
-// my selections, the judgement and the export read them from here.
-const answerMarks = st => (hidesReasons(st) ? {peaks: [], regions: [], residues: []} : st.sel);
-const markCount = st => { const m = answerMarks(st); return m.peaks.length + m.regions.length + m.residues.length; };
-const someOf = st => PICKS.has(st.node) && st.claim.quant === "some";
-const marksOf = st => { const m = answerMarks(st); return someOf(st) ? {...m, peaks: m.peaks.filter(k => st.claim.subset.includes(k))} : m; };
-
-/* ---------- the busy bar ---------- */
-// A wide export loads in one synchronous stretch in which the page paints nothing. Measured on 2026-11-03 in Chromium 152
-// on an M4 Pro, the 37.8 MB export of 6,841 PSMs took 344 ms to parse and 271 ms more to list as spectra, and 367 ms to
-// parse as controls. The examples, a settings change, a CSV export of 60 walked spectra and See all questions took at most
-// 44 ms and have no bar. With a wide export as the list a click or slider step took about 0.2 s, the list written anew,
-// until renderList wrote only the items that changed: 18 and 10 ms on 6,841 spectra in headless Chrome, 2026-11-18.
-const busyEl = $("busy"), busyText = $("busytext");
-// Two frames: the first commits the bar's style and the second paints it, so the work starts once the bar is on screen. A
-// hidden tab gets no frames at all, so a timeout settles it there.
-const nextPaint = () => new Promise(r => {
-  let done = false;
-  const go = () => { if (!done) { done = true; r(); } };
-  requestAnimationFrame(() => requestAnimationFrame(go));
-  setTimeout(go, 120);
-});
-// A depth, not a flag, so an operation ending inside another leaves the bar up.
-let busyDepth = 0;
-async function busy(label) {
-  busyDepth++;
-  busyText.textContent = label;
-  busyEl.hidden = false;
-  await nextPaint();
-}
-const busySay = label => { busyText.textContent = label; };
-function idle() {
-  busyDepth = Math.max(0, busyDepth - 1);
-  if (!busyDepth) busyEl.hidden = true;
-}
-async function withBusy(label, fn) {
-  await busy(label);
-  try { return await fn(busySay); } finally { idle(); }
-}
-// A file of BUSY_BYTES or more loads under the bar. Measured as above, the median of three runs on whole-record cuts of
-// that export: up to 8 MB a load took 125 ms or less as spectra and 120 ms or less as controls, too short for a bar to be
-// read, and its two frames' wait would only slow it; 12 MB took 196 and 146 ms. Every export the page has met is under
-// 2.3 MB or over 30 MB.
-const BUSY_BYTES = 10e6;
-const megabytes = bytes => fmt(bytes / 1e6, 1);
-/** A file's spectra loaded, at BUSY_BYTES or more under the bar: the parse, then the list, each named as it starts. */
-async function loadSpectra(text, source, bytes) {
-  if (bytes < BUSY_BYTES) return load(text, source);
-  await withBusy(tx("interface.busy.parse", {source, mb: megabytes(bytes)}), async say => {
-    const specs = parseMgf(text);
-    say(tx("interface.busy.list", {n: specs.length}));
-    await nextPaint();
-    load(text, source, specs);
-  });
-}
-/** A file's controls loaded, at BUSY_BYTES or more under the bar, which names their parse, the step that blocks. */
-async function loadControlsFile(text, source, bytes) {
-  if (bytes < BUSY_BYTES) return loadControls(text, source);
-  await withBusy(tx("interface.busy.controls", {source, mb: megabytes(bytes)}), () => loadControls(text, source));
-}
-
-/* ---------- loading ---------- */
-function judgedCount() { return [...S.walks.values()].filter(w => w.steps.some(st => st.phase === "judged")).length; }
-function requestLoad(text, source, bytes = text.length) {
-  const n = judgedCount();
-  if (n) {
-    S.pending = {text, source, bytes};
-    const what = source === "example" ? tx("interface.load.replace.example") : source;
-    banner(`${txh("interface.load.replace", {source: what, n})} ${txh("interface.load.replace.keep")} ` +
-      `<button type="button" class="btn small" data-load="yes">${esc(tx("interface.load.replace.yes"))}</button> ` +
-      `<button type="button" class="btn ghost small" data-load="no">${esc(tx("interface.load.replace.no"))}</button>`, true, false);
-    return;
-  }
-  loadSpectra(text, source, bytes);
-}
-/* ---------- score-matched controls ---------- */
-// A verdict means little on its own in a complex lysate: the model calls many known-real PSMs false
-// at a low score. So each spectrum is set beside the control PSMs nearest to it in Hyperscore.
-const MATCH_K = 30;
-function loadControls(text, source) {
-  const all = parseMgf(text), ok = all.filter(s => !s.error && Number.isFinite(parseFloat(s.params.HYPERSCORE)));
-  if (!ok.length) { banner(txh("interface.controls.unusable", {source}), true); return; }
-  ok.forEach((s, k) => Object.assign(s, {k, hyper: parseFloat(s.params.HYPERSCORE)}));
-  S.controls = {source, specs: ok};
-  S.ctlMatch.clear();
-  S.ctlCache.clear();
-  const hs = ok.map(s => s.hyper), said = {source, n: ok.length, range: scoreRange({lo: Math.min(...hs), hi: Math.max(...hs)}), dropped: all.length - ok.length};
-  banner(`${all.length > ok.length ? txh("interface.controls.loaded.dropped", said) : txh("interface.controls.loaded", said)} ` +
-    txh("interface.controls.nearest", {n: MATCH_K}), false);
-  renderAll();
-}
-/** The controls nearest in Hyperscore to spectrum i, never the spectrum itself. */
-function matchedControls(i) {
-  const s = S.specs[i], h = parseFloat(s.params && s.params.HYPERSCORE);
-  if (!S.controls || s.error || !Number.isFinite(h)) return null;
-  if (!S.ctlMatch.has(i)) {
-    const near = S.controls.specs.filter(c => c.title !== s.title).map(c => [c, Math.abs(c.hyper - h)])
-      .sort((a, b) => a[1] - b[1]).slice(0, MATCH_K).map(x => x[0]);
-    S.ctlMatch.set(i, {near, lo: Math.min(...near.map(c => c.hyper)), hi: Math.max(...near.map(c => c.hyper))});
-  }
-  return S.ctlMatch.get(i);
-}
-/** How the model answers each question, and where it ends, on spectrum i's matched controls under cfg. */
-function controlRates(i, cfg) {
-  const m = matchedControls(i);
-  if (!m || !m.near.length) return null;
-  const answers = {}, outcomes = {};
-  let n = 0;
-  for (const c of m.near) {
-    const key = `${c.k}|${cfgKey(cfg)}`;
-    if (!S.ctlCache.has(key)) {
-      let r = null;
-      try { const A = assess(c, cfg); r = {ans: Object.fromEntries(Object.keys(FLOW).map(q => [q, A.verdicts[q].answer])), out: A.modelOutcome}; } catch (e) { r = null; }
-      S.ctlCache.set(key, r);
-      if (S.ctlCache.size > 4000) S.ctlCache.delete(S.ctlCache.keys().next().value);
-    }
-    const r = S.ctlCache.get(key);
-    if (!r) continue;
-    n++;
-    for (const q in r.ans) { answers[q] = answers[q] || {yes: 0, no: 0}; answers[q][r.ans[q]]++; }
-    outcomes[r.out] = (outcomes[r.out] || 0) + 1;
-  }
-  return n ? {lo: m.lo, hi: m.hi, n, answers, outcomes} : null;
-}
-const scoreRange = R => tx("interface.controls.range", {lo: fmt(R.lo, 1), hi: fmt(R.hi, 1)});
-// specs is given where the busy bar parsed the text a step before.
-function load(text, source, specs = parseMgf(text)) {
-  if (!specs.length) { banner(txh("interface.load.empty", {source}), true); return; }
-  Object.assign(S, {specs, source, cur: 0, walks: new Map(), zoom: null, cursor: null, pending: null});
-  S.ctlMatch.clear();
-  cache.clear();
-  const bad = specs.filter(s => s.error).length;
-  banner(source === "example" ? "" : bad ? txh("interface.load.done.unreadable", {source, n: specs.length, bad}) : txh("interface.load.done", {source, n: specs.length}), false);
-  renderAll();
-}
-function banner(html, warn, remember = true) {
-  const b = $("banner");
-  b.innerHTML = html;
-  b.classList.toggle("warn", !!warn);
-  if (remember) S.bannerHtml = html;
-}
-
-/* ---------- list and header ---------- */
-// The list as last written, item by item, and the spectra it was written for. A render writes only the items whose
-// markup changed, and the whole list only for other spectra: the 2026-11-11 audit timed every click and slider step at
-// about 0.2 s on a list of 6,841, nearly all of it the list written anew where at most a few items had changed.
-let listShown = {specs: null, items: []};
-function renderList() {
-  $("listHead").textContent = tx("interface.list.head", {n: S.specs.length});
-  const items = S.specs.map((s, i) => {
-    const w = S.walks.get(i), out = w && outcomeOf(w);
-    const st = s.error ? esc(tx("interface.list.unreadable")) : out ? `<span class="chip o-${out}">${esc(OUTCOMES[out])}</span>`
-      : w && w.steps.some(x => x.phase !== "ask") ? esc(tx("interface.list.started")) : esc(tx("interface.list.new"));
-    return `<li><button type="button" data-i="${i}" class="${i === S.cur ? "cur" : ""}"${i === S.cur ? ' aria-current="true"' : ""}><span class="n">${i + 1}</span>` +
-      `<span class="pep">${esc(s.pep ? s.pep.seq : s.seqText || s.title)}${s.charge ? ` ${s.charge}+` : ""}</span><span class="st">${st}</span></button></li>`;
-  });
-  const list = $("list"), shown = list.children;
-  if (listShown.specs !== S.specs || shown.length !== items.length) setHtml(list, items.join(""));
-  else items.forEach((h, i) => { if (h !== listShown.items[i]) setOuter(shown[i], h); });
-  listShown = {specs: S.specs, items};
-}
-/** The keys export_mgf writes on a record it marks, each in words: under --all-ranks the PSM's rank and its scan's best
- *  peptide, that peptide's hyperscore and rank, and MATCHED_IN for a match through Mapped Proteins alone. */
-const RECORD_MARKS = Object.freeze({RANK: v => tx("interface.head.rank", {rank: v}),
-  SCAN_BEST_PEPTIDE: v => tx("interface.head.best.peptide", {peptide: v}), SCAN_BEST_HYPERSCORE: v => tx("interface.head.best.hyperscore", {score: v}),
-  SCAN_BEST_RANK: v => tx("interface.head.best.rank", {rank: v}), MATCHED_IN: v => tx("interface.head.matched", {where: v})});
-/** The peptide and its charge. Rytis took the record's facts out of the line under them on 2026-11-02; a problem with the
- *  record stays there, as nothing else shows one: a precursor that cannot confirm the peptide or does not fit it, and the
- *  reader's own warnings, such as a charge it inferred. Since 2026-11-18 (D-F59) the marks of RECORD_MARKS follow, where
- *  the record carries them, so a rank 2 chimeric spectrum or a peptide matched only through Mapped Proteins is not judged
- *  unmarked; a record without them reads as before. */
-function renderHead() {
-  const s = S.specs[S.cur], h = $("specHead");
-  if (s.error) { h.innerHTML = `<span class="seq">${esc(s.seqText || s.title)}</span><span class="meta">${esc(s.title)}</span>`; return; }
-  const marks = Object.keys(RECORD_MARKS).filter(k => s.params[k]).map(k => esc(RECORD_MARKS[k](s.params[k])));
-  const problems = [precursorProblem(s), ...s.warnings.map(esc), ...marks].filter(Boolean);
-  h.innerHTML = `<span class="seq">${esc(s.pep.text)}</span><span class="z">${s.charge}+</span>` +
-    (problems.length ? `<span class="meta">${problems.join(" · ")}</span>` : "");
-}
-/** A PEPMASS that cannot confirm the peptide, a calculated one or one off it, as a warning; "" where it fits or the
- *  record has none. One off it names the column it came from where the record says, PEPMASS_SOURCE, which export_mgf
- *  writes only when it is not the calibrated m/z, as Rytis decided on 2026-11-18 (D-F59), so an uncalibrated value is
- *  seen as one; the line stays at PRECURSOR_FIT_PPM, MSFragger's precursor window. */
-function precursorProblem(s) {
-  if (/calc/i.test(s.params.PEPMASS_SOURCE || "")) return `<span class="bad">${txh("interface.head.precursor.calculated")}</span>`;
-  if (!Number.isFinite(s.pepmass)) return "";
-  if (precursorFits(s.pep, s.charge, s.pepmass)) return "";
-  const off = {mz: fmt(s.pepmass, 4), ppm: fmt(precursorFit(s.pep, s.charge, s.pepmass).ppm, 0)}, source = s.params.PEPMASS_SOURCE;
-  return `<span class="bad">${source ? txh("interface.head.precursor.off.source", {...off, source}) : txh("interface.head.precursor.off", off)}</span>`;
-}
-
-/* ---------- the spectrum ---------- */
 // The plot's type sizes, the one place they are set. Axis titles, tick values, the ion labels over the peaks and the
 // sequence's letters at their largest went 50% up on 2026-10-29, as Rytis asked, and the hook numbers the same day; the
 // line labels and the pointer pins kept theirs. The left and bottom margins and the axis offsets in renderPlot are set for these title
@@ -7113,134 +6799,6 @@ function niceStep(range, target) {
   const raw = range / target, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
   return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
 }
-function renderPlot() {
-  const svg = $("plot");
-  svg.replaceChildren();
-  const s = S.specs[S.cur], A = s.error ? null : assessment(), D = A && A.D;
-  // A sequence run on in more rows lowers the spectrum by what they add to the band above it, and the plot grows by as
-  // much, so the spectrum keeps its height.
-  const W = Math.max(320, Math.round($("plotwrap").clientWidth - 8)), LG = D && ladderGeom(D.n, W);
-  const drop = LG ? Math.max(0, Math.ceil(LG.lastRow.bNum + 16) - PAD.t) : 0, H = (W < 600 ? 330 : 400) + drop;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.classList.toggle("selecting", selecting());
-  svg.setAttribute("aria-label", pickingLetters() ? tx("interface.plot.label.letters") : tx("interface.plot.label"));
-  $("zoomReset").hidden = !S.zoom;
-  const marked = s.error || S.inspect ? null : viewedStep();
-  $("clearSel").disabled = !marked || !markCount(marked);
-  syncHighlight(shownGaps());
-  if (s.error) {
-    svgEl("text", {x: W / 2, y: H / 2, "text-anchor": "middle", class: "axt", style: fontPx("title")}, svg, tx("interface.plot.unreadable"));
-    geo = null;
-    return;
-  }
-  const lo0 = Math.max(0, Math.floor((D.mzMin - 20) / 50) * 50);
-  const hi0 = Math.ceil((Math.max(D.mzMax, D.precMz) + 20) / 50) * 50;
-  const [lo, hi] = S.zoom || [lo0, hi0];
-  const x0 = PAD.l, x1 = W - PAD.r, yb = H - PAD.b, yt = PAD.t + drop;
-  const xs = mz => x0 + (mz - lo) / (hi - lo) * (x1 - x0);
-  const ys = rel => yb - rel / 112 * (yb - yt);
-  geo = {xs, ys, inv: px => lo + (px - x0) / (x1 - x0) * (hi - lo), W, H, x0, x1, yb, yt, lo, hi, D};
-
-  const glow = activeGlow();
-  drawLadder(svg, D, W, plotStep(), glow);
-  // A nice step, coarsened until the widest value, 0.6 em a character in the monospace tick face, clears its
-  // neighbours by half an em: the larger values crowd a narrow plot, and a zoom's decimals more so. A value that
-  // would run past the plot's edge keeps its tick and loses its number.
-  let step = niceStep(hi - lo, W < 600 ? 5 : 9), dec = 0;
-  const fits = s => { dec = Math.max(0, -Math.floor(Math.log10(s))); return (x1 - x0) * s / (hi - lo) >= (Math.max(Math.abs(lo), Math.abs(hi)).toFixed(dec).length * 0.6 + 0.5) * PLOT_FONT.tick; };
-  while (!fits(step)) step *= Math.round(step / 10 ** Math.floor(Math.log10(step))) === 2 ? 2.5 : 2;
-  for (let j = Math.ceil(lo / step); j * step <= hi; j++) {
-    const v = j * step, label = v.toFixed(dec), half = label.length * 0.3 * PLOT_FONT.tick;
-    svgEl("line", {x1: xs(v), x2: xs(v), y1: yb, y2: yb + 5, class: "ax"}, svg);
-    if (xs(v) - half >= 0 && xs(v) + half <= W) svgEl("text", {x: xs(v), y: yb + 23, "text-anchor": "middle", class: "axn", style: fontPx("tick")}, svg, label);
-  }
-  for (const v of [25, 50, 75, 100]) {
-    svgEl("line", {x1: x0, x2: x1, y1: ys(v), y2: ys(v), class: "grid"}, svg);
-    svgEl("text", {x: x0 - 10, y: ys(v) + PLOT_FONT.tick / 3, "text-anchor": "end", class: "axn", style: fontPx("tick")}, svg, String(v));
-  }
-  svgEl("text", {x: (x0 + x1) / 2, y: H - 7, "text-anchor": "middle", class: "axt", style: fontPx("title")}, svg, tx("interface.plot.x"));
-  svgEl("text", {x: 16, y: (yt + yb) / 2, "text-anchor": "middle", class: "axt", style: fontPx("title"), transform: `rotate(-90 16 ${(yt + yb) / 2})`}, svg, tx("interface.plot.y"));
-
-  const st = plotStep();
-  // The pins number the pointers inside the reply's Reasoning, so the plot draws them only while it is open.
-  const pins = st && st.phase === "judged" && st.reasoning && !S.hide.has("model") ? pointerGroups(st).flatMap(G => G.items) : [];
-  const clip = (a, b) => [Math.max(a, lo), Math.min(b, hi)], regionSpots = [];
-  if (st && !S.hide.has("sel")) {
-    marksOf(st).regions.forEach(([a, b]) => {
-      const [u, v] = clip(a, b);
-      if (v > u) svgEl("rect", {x: xs(u), y: yt, width: xs(v) - xs(u), height: yb - yt, class: "rsel"}, svg);
-    });
-  }
-  pins.forEach(({e, k, n}) => {
-    // A gap pointer lights its letters on the sequence instead, when its line in the reply is pointed at.
-    if (e.kind !== "region" || e.residues) return;
-    e.spans.forEach(([a, b]) => {
-      const [u, v] = clip(a, b);
-      if (v <= u) return;
-      svgEl("rect", {x: xs(u), y: yt, width: xs(v) - xs(u), height: yb - yt, class: "rmod", "data-ev": k}, svg);
-      // Its pin starts at its corner, or its middle where the corner leaves no room.
-      regionSpots.push({k, n, x: Math.min(xs(u) + 11, (xs(u) + xs(v)) / 2), y: yt + 11, within: [xs(u), xs(v)]});
-    });
-  });
-  const peakSpots = pins.filter(({e}) => e.kind === "peak" && e.mz >= lo && e.mz <= hi).map(({e, k, n}) => ({k, n, x: xs(D.peaks[e.i].mz), y: ys(D.peaks[e.i].rel), ring: true}));
-  const thrY = ys(S.cfg.thresholdPct), promY = ys(promPct(S.cfg));
-  drawLines(svg, thrY, promY);
-  svgEl("line", {x1: x0, x2: x1, y1: yb, y2: yb, class: "ax"}, svg);
-  svgEl("line", {x1: x0, x2: x0, y1: yt - 4, y2: yb, class: "ax"}, svg);
-
-  const selSet = new Set(st && !S.hide.has("sel") ? marksOf(st).peaks : []);
-  const vis = D.peaks.filter(p => p.mz >= lo && p.mz <= hi && peakShown(D, p)), colour = p => peakClass(D, p);
-  // Highlighting proline or the tryptic residues lights the ions that indicate them, highlighting isotopes
-  // lights every isotope peak, and either fades the rest to half.
-  const lit = p => (glow.size > 0 && [...indicates(D, p)].some(r => glow.has(r))) || (S.isoGlow && p.isoOf !== null);
-  const fading = glow.size > 0 || S.isoGlow, prom = p => p.above && atLeast(p, promPct(S.cfg));
-  for (const p of vis) if (lit(p)) svgEl("line", {x1: xs(p.mz), x2: xs(p.mz), y1: yb, y2: ys(p.rel), class: "halo", style: `animation-delay:-${Date.now() % 1100}ms`}, svg);
-  for (const p of vis.slice().sort((u, v) => u.above - v.above)) {
-    const x = xs(p.mz), y = ys(p.rel), fade = fading && !lit(p) ? " dim" : "";
-    if (prom(p)) svgEl("line", {x1: x, x2: x, y1: yb, y2: y, class: `pkglow ${colour(p)}${fade}`}, svg);
-    // A marked bar keeps the mark's colour; its underlay still says how strong it is.
-    const cls = `pk ${colour(p)}${p.kind === "iso" ? " iso" : ""}${selSet.has(p.i) ? " sel" : prom(p) ? " prom" : ""}${lit(p) ? " lit" : fade}`;
-    svgEl("line", {x1: x, x2: x, y1: yb, y2: y, class: cls}, svg);
-    if (selSet.has(p.i)) svgEl("circle", {cx: x, cy: y, r: 3.6, class: "cap"}, svg);
-  }
-  const taken = drawLineLabels(svg, thrY, promY, peakSpots);
-  // Unannotated ions picked on the prominent-ions question carry the names the drop-down gave them,
-  // numbered under the settings the step was judged at, as its reply numbers them.
-  const nD = st ? assessFor(S.cur, stepCfg(st)).D : D;
-  const names = new Map(st && BUILDERS[st.node] === "ions" ? st.sel.peaks.filter(k => IONLISTS.u.test(nD.peaks[k])).map(k => [k, ionName(nD, nD.peaks[k])]) : []);
-  // The ion labels are placed once without drawing, the pins off them where there is room, and the labels placed again
-  // around the pins, so that a label makes way only for a pin with no room anywhere else. Pins keep over the spectrum,
-  // reaching 10 above its top as they always could, and off the axis.
-  const labelOpt = {names, taken, limit: LG.lastRow.bNum - 3, dim: p => fading && !lit(p)};
-  const spots = [...peakSpots, ...regionSpots], placed = spots.length ? placePins(spots, taken, drawLabels(null, vis, xs, ys, colour, x0, x1, labelOpt), [x0, yt - 10, x1, yb - 1]) : [];
-  drawLabels(svg, vis, xs, ys, colour, x0, x1, {...labelOpt, pins: placed});
-  peakSpots.forEach(s => svgEl("circle", {cx: s.x, cy: s.y, r: PIN.r, class: "ring", "data-ev": s.k}, svg));
-  placed.forEach(s => pinAt(svg, s));
-  geo.pinless = new Set(spots.map(s => s.k).filter(k => !placed.some(p => p.k === k)));
-  const cp = S.cursor !== null && D.peaks[S.cursor];
-  if (cp && cp.mz >= lo && cp.mz <= hi) svgEl("path", {d: `M${xs(cp.mz)},${yb + 3} l-5,8 h10 z`, class: "kcur"}, svg);
-  // The hover highlight has its own layer, so moving the pointer redraws a few marks, never the plot.
-  geo.hov = svgEl("g", {}, svg);
-  if (S.hover && S.hover.cur === S.cur && D.peaks[S.hover.i]) hoverPeak(D.peaks[S.hover.i], S.hover.browsing);
-  pins.forEach(({e, k}) => { if (e.residues) for (const box of pointerBoxes(LG, e)) svgEl("rect", {...box, class: "evline", "data-ev": k}, svg); });
-  geo.ev = svgEl("g", {}, svg);
-  lightPointer(null);
-  svgEl("rect", {id: "rub", x: 0, y: yt, width: 0, height: yb - yt, class: "rub"}, svg);
-  // Rytis took out the hint on marking peaks and regions on 2026-11-02; picking a gap's letters keeps its own.
-  $("hint").textContent = pickingLetters() ? `${tx("interface.hint.letters")} ${tx("interface.hint.keyboard")}` : "";
-  markPinless();
-}
-/** Marks each pointer of the viewed reply whose ring or stretch the plot draws with no pin, as placePins leaves out a
- *  pin with no room to read as its own: its item shows its number hollow, and its title says why. renderPlot keeps
- *  which in geo and marks them itself, as a zoom or a legend toggle redraws the plot without the reply. */
-function markPinless() {
-  const none = (geo && geo.pinless) || new Set();
-  for (const b of document.querySelectorAll('#track > article:not([inert]) [data-act="flash"]')) {
-    const off = none.has(+b.dataset.k);
-    b.classList.toggle("nopin", off);
-    if (off) b.title = tx("reply.pin.none"); else b.removeAttribute("title");
-  }
-}
 /** The legend category a peak is drawn in: below threshold, b, y, other explained or unexplained; an
  *  isotope takes its parent's. The plot, its labels, the legend toggles, the hit test and the reply's
  *  groups of pointers share it. */
@@ -7249,7 +6807,6 @@ function peakClass(D, p) {
   const k = p.kind === "iso" ? D.peaks[p.isoOf].kind : p.kind;
   return k === "b" || k === "y" ? k : p.kind === "none" ? "none" : "other";
 }
-const peakShown = (D, p) => !S.hide.has(peakClass(D, p));
 /** The threshold and prominent lines and their grab strips, under the peak bars. */
 function drawLines(svg, thrY, promY) {
   const {x0, x1} = geo;
@@ -7268,12 +6825,12 @@ function drawLines(svg, thrY, promY) {
  *  and the other label, the threshold's between the prominent line and the axis and the prominent's between the
  *  spectrum's top and the threshold line; where Prominent from is at or under the threshold, the two lines are one and
  *  either label may take any place beside it. */
-function drawLineLabels(svg, thrY, promY, rings) {
+function drawLineLabels(svg, thrY, promY, rings, cfg) {
   const {x1, yt, yb} = geo, row = 1.4 * PLOT_FONT.line, close = thrY - promY < row, under = close && thrY + 3 + row <= yb;
   // Drawn over the peak bars, which crossed their words, so that a label's halo hides the bars and lines behind it. The
   // stylesheet passes a press on a label through to the grab strip or the bar under it, as when the label lay beneath.
   const label = (y, text) => svgEl("text", {x: x1 - 2, y, "text-anchor": "end", class: "thrt", style: fontPx("line")}, svg, text);
-  const thr = {pct: S.cfg.thresholdPct}, prom = {pct: promPct(S.cfg)};
+  const thr = {pct: cfg.thresholdPct}, prom = {pct: promPct(cfg)};
   const thrT = label(under ? thrY + 3 + 0.8 * PLOT_FONT.line : thrY - 3, tx("interface.plot.threshold", thr));
   const promT = label(close && !under ? thrY - 3 - row : promY - 3, tx("interface.plot.prominent", prom)), p = promT.getBBox();
   const apart = thrY > promY, promFirst = [p.x, p.y, p.x + p.width, p.y + p.height];
@@ -7630,7 +7187,7 @@ function pinAt(svg, {px, py, k, n, lead}) {
  *  which a label keeps off, leaders too, by the room they keep off it. */
 function drawLabels(svg, vis, xs, ys, colour, x0, x1, opt) {
   const boxes = [], text = p => p.label || opt.names.get(p.i), pins = opt.pins || [];
-  const want = vis.filter(p => p.above && text(p) && p.kind !== "iso" && (p.kind === "b" || p.kind === "y" || opt.names.has(p.i) || atLeast(p, promPct(S.cfg))))
+  const want = vis.filter(p => p.above && text(p) && p.kind !== "iso" && (p.kind === "b" || p.kind === "y" || opt.names.has(p.i) || atLeast(p, opt.prom)))
     .sort((u, v) => v.int - u.int);
   // A label's box and its four rows above the peak, in ems of the label size: 0.61 em a character, a little over the
   // widest the labels measure, 0.605 for b8−2H₂O, and 2 px between. The fourth row and the narrow gap came with the
@@ -7730,26 +7287,6 @@ function gapHalves(D, L) {
 // Highlight ...'s gap boxes, in any combination: no b or y ion lights both halves of each full gap, no y ion the upper
 // half of every bond with no y ion, full gaps' among them, and no b ion the lower half of every bond with no b ion.
 const gapLit = (g, on) => on.has(g.side) || (g.full && on.has("full"));
-/** The gap kinds lit now. On gap explanations every kind starts lit, as Rytis asked on 2026-10-30, in a set of the
- *  card's own, so a box unticked there puts that kind out on that card alone and the person's own choice, S.gapGlow,
- *  comes back as they left it when the card is left or the spectrum changed. Arriving at the card again lights all;
- *  a spectrum with no gap lights nothing, so Highlight ... does not look pressed over nothing. */
-function shownGaps() {
-  const A = S.specs[S.cur] && !S.specs[S.cur].error && assessment(), st = A ? viewedStep() : null;
-  if (!st || st.node !== "q5") { S.gapAuto = null; return S.gapGlow; }
-  if (!S.gapAuto || S.gapAuto.step !== st) {
-    const D = A.D, gap = Array.from({length: D.n - 1}, (_, k) => k + 1).some(s => !D.yCov[s] || !D.bCov[s]);
-    S.gapAuto = {step: st, kinds: new Set(gap ? ["full", "y", "b"] : [])};
-  }
-  return S.gapAuto.kinds;
-}
-/** Highlight ...'s boxes show what is lit now, `gaps` the gap kinds, the card's own on gap explanations, and the button
- *  looks pressed while any is ticked. */
-function syncHighlight(gaps) {
-  const ticked = {P: S.glow.has("P"), KR: S.glow.has("KR"), iso: S.isoGlow};
-  for (const box of $("highlightMenu").querySelectorAll("input")) box.checked = box.value in ticked ? ticked[box.value] : gaps.has(box.value);
-  $("highlight").classList.toggle("on", gaps.size > 0 || S.glow.size > 0 || S.isoGlow);
-}
 // The legend entry a half is shown and hidden by: a full gap's two halves go together, the others with their series.
 const gapClass = g => `gap-${g.full ? "full" : g.side}`;
 /** A P straight after a lit K or R, where trypsin seldom cuts, is underlined across its letter's width alone, 0.62 em,
@@ -7764,19 +7301,19 @@ function underlineProlines(svg, D, L, lit) {
     svgEl("line", {x1: x - half, x2: x + half, y1: y, y2: y, "stroke-width": 1.5 * L.scale, class: "kpline", style: `animation-delay:-${Date.now() % 1500}ms`}, svg);
   }
 }
-function drawLadder(svg, D, W, st, glow) {
+function drawLadder(svg, D, W, view) {
   const n = D.n, L = ladderGeom(n, W), {gapW, fs, scale, top, foot, nfs} = L;
   const covered = (kind, s) => D.siteHits[s].some(i => D.peaks[i].kind === kind);
   const none = () => ({b: new Set(), y: new Set()});
-  const marks = st && !S.hide.has("sel") ? sequenceMarks(D, marksOf(st)) : {bonds: [], residues: new Set(), halves: none(), outlines: none()};
-  const lit = i => glow.has(D.aa[i]);
+  const marks = view.marks ? sequenceMarks(D, view.marks) : {bonds: [], residues: new Set(), halves: none(), outlines: none()};
+  const glow = view.glow, lit = i => glow.has(D.aa[i]);
   // Shading and halos go in first so the letters stay on top of them. A rebuilt pulse resumes the running phase.
   const phase = () => ({style: `animation-delay:-${Date.now() % 1100}ms`});
   const box = (i, cls, still = true) => svgEl("rect", {...L.rect(i), class: cls, ...(still ? {} : phase())}, svg);
   for (let i = 0; i < n; i++) if (lit(i)) box(i, "rglow", false);
   // A bond lit on both sides glows as one line, so that no seam shows where its two halves meet. A half hidden from the
   // legend is not drawn, so it does not glow either.
-  const on = shownGaps(), gaps = gapHalves(D, L).filter(g => !S.hide.has(gapClass(g))), glowing = gaps.filter(g => gapLit(g, on));
+  const on = view.gaps, gaps = gapHalves(D, L).filter(g => !view.hide.has(gapClass(g))), glowing = gaps.filter(g => gapLit(g, on));
   for (const g of glowing) {
     const both = glowing.some(o => o.s === g.s && o !== g);
     if (!both || g.side === "y") svgEl("line", {...g.line, ...(both ? {y2: L.bond(g.s).foot} : {}), class: "halo gapglow", ...phase()}, svg);
@@ -7784,7 +7321,7 @@ function drawLadder(svg, D, W, st, glow) {
   const marked = (i, s) => marks.residues.has(i) || marks.halves[s].has(i);
   // A prominent b or y ion lights its hook and the half of its letter on its own side, y above and b below,
   // as the hooks sit. Its letter is the residue cleavedAt gives: b on bond i+1 ends at i, y on bond i starts there.
-  const promAt = (series, s) => !S.hide.has(series) && D.siteHits[s].some(k => D.peaks[k].kind === series && atLeast(D.peaks[k], promPct(D.cfg)));
+  const promAt = (series, s) => !view.hide.has(series) && D.siteHits[s].some(k => D.peaks[k].kind === series && atLeast(D.peaks[k], promPct(D.cfg)));
   // A marked half shows the mark alone, so the purple of your marks is never mixed with a tint.
   for (let i = 0; i < n; i++) {
     if (i >= 1 && promAt("y", i) && !marked(i, "y")) svgEl("rect", {...L.half(i, true), class: "promres y"}, svg);
@@ -7795,7 +7332,7 @@ function drawLadder(svg, D, W, st, glow) {
   for (const s of ["b", "y"]) for (const r of marks.outlines[s]) if (!marks.residues.has(r) && !marks.halves[s].has(r)) svgEl("rect", {...L.ring(L.half(r, s === "y")), class: "ladout"}, svg);
   // While the gap's letters are being picked, every letter not yet picked pulses, so the pulse gives
   // nothing away; a picked one stops and takes the purple of your marks.
-  if (st && pickingLetters() && !S.hide.has("sel")) for (let i = 0; i < n; i++) if (!marks.residues.has(i)) svgEl("rect", {...L.ring(L.rect(i)), class: "rpulse", ...phase()}, svg);
+  if (view.picking && !view.hide.has("sel")) for (let i = 0; i < n; i++) if (!marks.residues.has(i)) svgEl("rect", {...L.ring(L.rect(i)), class: "rpulse", ...phase()}, svg);
   for (let i = 0; i < n; i++) {
     const {x, base} = L.at(i);
     const modded = Math.abs(D.pep.res[i] - AA[D.aa[i]]) > 1e-6 || (i === 0 && D.pep.nterm) || (i === n - 1 && D.pep.cterm);
@@ -7803,7 +7340,7 @@ function drawLadder(svg, D, W, st, glow) {
     // A dot, not a colour: purple on the sequence means only your marks. Hiding the dots from the legend leaves the
     // letter's own description of its mass.
     if (modded) svgEl("title", {}, t, tx("interface.plot.modified", {mass: fmt(D.pep.res[i], 4)}));
-    if (modded && !S.hide.has("modified")) svgEl("circle", {cx: x, cy: base + 6 * scale, r: 1.7 * scale, class: "moddot"}, svg);
+    if (modded && !view.hide.has("modified")) svgEl("circle", {cx: x, cy: base + 6 * scale, r: 1.7 * scale, class: "moddot"}, svg);
   }
   underlineProlines(svg, D, L, lit);
   // Same convention as report_spectra_draw: y hooks above the sequence, b hooks below, each starting at the edge of
@@ -7823,7 +7360,7 @@ function drawLadder(svg, D, W, st, glow) {
   for (let s = 1; s < n; s++) {
     // A series hidden from the legend leaves the sequence too.
     for (const series of ["y", "b"]) {
-      if (!covered(series, s) || S.hide.has(series)) continue;
+      if (!covered(series, s) || view.hide.has(series)) continue;
       const lifted = promAt(series, s);
       if (lifted) svgEl("path", {d: hook(series, s), class: `hookglow ${series}`}, svg);
       svgEl("path", {d: hook(series, s), class: `hook ${series}${lifted ? " prom" : ""}`}, svg);
@@ -7841,6 +7378,752 @@ function drawLadder(svg, D, W, st, glow) {
     // A mark carries its own number wherever no blue or yellow hook already shows one, as on a loss ion's bond.
     if (!m.seen || !covered(m.series, m.bond)) num(m.series, m.bond, "mark");
   }
+}
+// A published view saves the example through the downloads capability, which arrives later or not at
+// all; a copy opened from disk has no window.claude and saves it itself.
+const downloadsP = globalThis.claude && globalThis.claude.use ? globalThis.claude.use("downloads") : Promise.resolve(null);
+/** Offer a file: through the downloads capability in a published view, as a direct download from a
+ *  copy opened from disk. Resolves "saved", or the capability's code, such as "declined". */
+async function saveFile(filename, data, type) {
+  const dl = await downloadsP;
+  if (dl) {
+    try { await dl.save({filename, data}); return "saved"; } catch (e) { return (e && e.code) || "unavailable"; }
+  }
+  if (globalThis.claude) return "unavailable";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], {type}));
+  a.download = filename;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return "saved";
+}
+// One render for both files: the plot as it stands, its zoom, marks, pointers and hidden parts, with
+// every style resolved onto its element in the light palette on a transparent canvas, so the figure
+// reads alike in any viewer and on paper whatever theme the page shows. Vector only, no raster.
+const FIG_STYLE = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "paint-order",
+  "opacity", "font-family", "font-size", "font-weight", "display", "visibility"];
+const ANIMATED = ["halo", "rglow"];
+// The saved figure's legend, as Rytis asked on 2026-11-03: each kind the page's legend keys, in its order, by the legend
+// button that keys it, with the classes the plot draws that kind with. A kind is listed only where the figure draws a
+// mark of it, read off the very marks the figure is cloned from, so a kind hidden from the legend, which the plot then
+// does not draw, goes with them. The ? buttons beside two keys are controls, and stay out.
+const FIG_LEGEND = Object.freeze({
+  b: c => c.has("b") && ((c.has("pk") && !c.has("sel")) || c.has("hook") || c.has("lab") || c.has("hnum")),
+  y: c => c.has("y") && ((c.has("pk") && !c.has("sel")) || c.has("hook") || c.has("lab") || c.has("hnum")),
+  other: c => c.has("other") && ((c.has("pk") && !c.has("sel")) || c.has("lab")),
+  none: c => c.has("none") && ((c.has("pk") && !c.has("sel")) || c.has("lab")),
+  below: c => c.has("below") && c.has("pk") && !c.has("sel"),
+  sel: c => (c.has("pk") && c.has("sel")) || ["cap", "rsel", "ladsel", "ladout"].some(k => c.has(k)) || (c.has("mark") && (c.has("hook") || c.has("hnum"))),
+  model: c => ["rmod", "ring", "pinbg", "evline", "evres"].some(k => c.has(k)),
+  "gap-full": c => c.has("gap") && c.has("full"),
+  "gap-y": c => c.has("gap") && c.has("y") && !c.has("full"),
+  "gap-b": c => c.has("gap") && c.has("b") && !c.has("full"),
+  modified: c => c.has("moddot"),
+});
+/** The legend under the figure, in rows that wrap to its width: for each kind drawn, the page legend's own swatch as
+ *  vector marks, in the colour the page's key resolves to in the light palette the figure is saved in, and its words, in
+ *  the plot's label size and the face and colour of the page legend's words. Returns the figure's new height. */
+function figureLegend(svg, kinds, W, top, legend) {
+  const size = PLOT_FONT.label, rowH = Math.ceil(size * 1.6), pad = 12, add = (tag, attrs, parent, text) => {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    return parent.appendChild(el);
+  };
+  const width = t => [...winAnsi(t)].reduce((w, ch) => w + glyphW(ch.charCodeAt(0), false, false), 0) * size / 1000;
+  let x = pad, y = top;
+  for (const k of kinds) {
+    const key = legend.querySelector(`[data-hide="${k}"]`), cs = getComputedStyle(key), words = key.textContent.trim(), w = 20 + width(words);
+    if (x > pad && x + w > W - pad) { x = pad; y += rowH; }
+    const g = add("g", {"data-legend": k}, svg), mid = y + rowH / 2, mark = key.querySelector("i, line, .dot"), ms = getComputedStyle(mark);
+    if (k.startsWith("gap")) {
+      // The key's own dashed half or whole line, 16 tall as on the page, centred on the row.
+      const [y1, y2] = [+mark.getAttribute("y1"), +mark.getAttribute("y2")];
+      add("line", {x1: x + 6, x2: x + 6, y1: mid - 8 + y1, y2: mid - 8 + y2, style: `fill:none;stroke:${ms.stroke};stroke-width:${ms.strokeWidth};stroke-dasharray:${ms.strokeDasharray};stroke-linecap:butt`}, g);
+    } else if (k === "modified") add("circle", {cx: x + 6, cy: mid, r: 2.55, style: `fill:${ms.backgroundColor};stroke:none`}, g);
+    else add("line", {x1: x, x2: x + 12, y1: mid, y2: mid, style: `fill:none;stroke:${ms.backgroundColor};stroke-width:3;stroke-linecap:round`}, g);
+    add("text", {x: x + 18, y: mid + size * 0.35, style: `fill:${cs.color};stroke:none;font-family:${cs.fontFamily};font-size:${size}px;font-weight:400`}, g, words);
+    x += w + 18;
+  }
+  return y + rowH + 6;
+}
+/** The plot src saved as a figure, with the legend of the kinds it draws, its words and swatches read off legend, the
+ *  page's legend keys. */
+function figureOf(src, legend) {
+  const root = document.documentElement, theme = root.getAttribute("data-theme");
+  root.setAttribute("data-theme", "light");
+  const out = src.cloneNode(true), from = [src, ...src.querySelectorAll("*")], to = [out, ...out.querySelectorAll("*")];
+  const classes = from.map(el => new Set(el.classList)), kinds = Object.keys(FIG_LEGEND).filter(k => classes.some(FIG_LEGEND[k]));
+  // The pulse that asks for letters is an invitation, not data, so the saved figure leaves it out, and so are the
+  // keyboard cursor and the hover highlight, where the pointer or the arrow keys happen to be: the 2026-11-11 audit found
+  // both saved, marks no legend names. Each is found by its class, so before the classes are stripped.
+  const UI_ONLY = ["rpulse", "grab", "kcur", "hov", "hovres"];
+  const invites = to.filter((el, k) => UI_ONLY.some(c => from[k].classList.contains(c)));
+  from.forEach((el, k) => {
+    // A pulsing mark is saved at the opacity reduced motion shows it at, not at whatever phase the save catches.
+    const cs = getComputedStyle(el), still = ANIMATED.some(c => el.classList.contains(c));
+    to[k].setAttribute("style", FIG_STYLE.map(p => `${p}:${p === "opacity" && still ? "0.6" : cs.getPropertyValue(p)}`).join(";"));
+    to[k].removeAttribute("class");
+  });
+  invites.forEach(el => el.remove());
+  const [, , W, H0] = src.getAttribute("viewBox").split(/\s+/).map(Number);
+  // The legend goes under the plot, which keeps its place and size, and the figure grows to hold it; its colours are
+  // read while the light palette still stands.
+  const H = kinds.length ? figureLegend(out, kinds, W, H0, legend) : H0;
+  if (theme === null) root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
+  for (const a of ["id", "tabindex", "role", "aria-label"]) out.removeAttribute(a);
+  out.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  out.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  out.setAttribute("width", W);
+  out.setAttribute("height", H);
+  return {svg: out, W, H};
+}
+const svgText = f => `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(f.svg)}\n`;
+// Helvetica's widths in 1/1000 em for codes 32 to 126 of WinAnsiEncoding, from Adobe's AFM files
+// phvr8a and phvb8a; Courier is 600 throughout. They place text anchored at its middle or its end.
+const HELV = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556,
+  556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778,
+  722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500,
+  222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+const HELVB = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556,
+  556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778,
+  722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556,
+  278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+const WIDE = {0xb7: 278, 0xb1: 584, 0xd7: 584, 0xb2: 333, 0xb3: 333, 0xb9: 333};
+const glyphW = (code, mono, bold) => (mono ? 600 : code >= 32 && code <= 126 ? (bold ? HELVB : HELV)[code - 32] : WIDE[code] || 556);
+/** Text in WinAnsiEncoding, the standard PDF fonts' own: the superscripts and subscripts it lacks
+ *  become plain digits and signs, so b5⁺ and H₂O read in any viewer; anything else outside it is "?". */
+function winAnsi(t) {
+  let out = "";
+  for (const ch of t) {
+    const sp = "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(ch), sb = "₀₁₂₃₄₅₆₇₈₉".indexOf(ch);
+    const c = "¹²³".includes(ch) ? ch : sp >= 0 ? String(sp) : sb >= 0 ? String(sb) : ch === "⁺" ? "+" : "⁻−–".includes(ch) ? "-" : ch;
+    const code = c.charCodeAt(0);
+    out += c.length === 1 && code >= 32 && code < 256 && (code < 127 || code >= 160) ? c : "?";
+  }
+  return out;
+}
+/** The figure as a one-page PDF drawn with the standard Helvetica and Courier, so nothing is embedded
+ *  and every mark stays a vector: lines, rectangles, circles, paths and text are what the plot holds. */
+function figurePdf(f) {
+  const {svg, W, H} = f, ops = [`1 0 0 -1 0 ${H} cm`], states = new Map();
+  const n = x => String(Math.round(x * 1000) / 1000);
+  const styleOf = el => Object.fromEntries((el.getAttribute("style") || "").split(";").filter(Boolean).map(s => [s.slice(0, s.indexOf(":")).trim(), s.slice(s.indexOf(":") + 1).trim()]));
+  const colourOf = v => { const m = /rgba?\(([^)]*)\)/.exec(v || ""); if (!m) return null; const c = m[1].split(",").map(parseFloat); return {r: c[0] / 255, g: c[1] / 255, b: c[2] / 255, a: c.length > 3 ? c[3] : 1}; };
+  const rgb = c => `${n(c.r)} ${n(c.g)} ${n(c.b)}`;
+  const alpha = (fa, sa) => {
+    if (fa >= 0.999 && sa >= 0.999) return "";
+    const key = `${n(fa)}|${n(sa)}`;
+    if (!states.has(key)) states.set(key, {name: `A${states.size}`, fa, sa});
+    return `/${states.get(key).name} gs `;
+  };
+  const upward = el => { let o = 1; for (let p = el.parentNode; p && p.getAttribute; p = p === svg ? null : p.parentNode) o *= parseFloat(styleOf(p).opacity || "1"); return o; };
+  const pathOps = d => {
+    const out = [], re = /([MmLlHhVvZz])([^MmLlHhVvZz]*)/g;
+    let m, x = 0, y = 0, sx = 0, sy = 0;
+    while ((m = re.exec(d))) {
+      const c = m[1], C = c.toUpperCase(), rel = c !== C, v = (m[2].match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number);
+      if (C === "Z") { out.push("h"); x = sx; y = sy; continue; }
+      for (let i = 0; i < v.length; i += C === "H" || C === "V" ? 1 : 2) {
+        if (C === "H") x = rel ? x + v[i] : v[i];
+        else if (C === "V") y = rel ? y + v[i] : v[i];
+        else { x = rel ? x + v[i] : v[i]; y = rel ? y + v[i + 1] : v[i + 1]; }
+        if (C === "M" && i === 0) { out.push(`${n(x)} ${n(y)} m`); sx = x; sy = y; } else out.push(`${n(x)} ${n(y)} l`);
+      }
+    }
+    return out.join(" ");
+  };
+  const shapeOf = (el, tag) => {
+    const a = k => parseFloat(el.getAttribute(k)) || 0;
+    if (tag === "line") return `${n(a("x1"))} ${n(a("y1"))} m ${n(a("x2"))} ${n(a("y2"))} l`;
+    const p = (u, v) => `${n(u)} ${n(v)}`;
+    if (tag === "rect") {
+      const x = a("x"), y = a("y"), w = a("width"), h = a("height"), r = Math.min(a("rx"), w / 2, h / 2), k = 0.5523 * r;
+      if (w <= 0 || h <= 0) return null;
+      if (r <= 0) return `${p(x, y)} ${p(w, h)} re`;
+      // Rounded corners, as the sequence ladder's boxes have, each a Bezier quarter.
+      return `${p(x + r, y)} m ${p(x + w - r, y)} l ${p(x + w - r + k, y)} ${p(x + w, y + r - k)} ${p(x + w, y + r)} c ` +
+        `${p(x + w, y + h - r)} l ${p(x + w, y + h - r + k)} ${p(x + w - r + k, y + h)} ${p(x + w - r, y + h)} c ` +
+        `${p(x + r, y + h)} l ${p(x + r - k, y + h)} ${p(x, y + h - r + k)} ${p(x, y + h - r)} c ` +
+        `${p(x, y + r)} l ${p(x, y + r - k)} ${p(x + r - k, y)} ${p(x + r, y)} c h`;
+    }
+    if (tag === "path") return pathOps(el.getAttribute("d") || "") || null;
+    if (tag !== "circle" || a("r") <= 0) return null;
+    // A circle as four Bezier quarters.
+    const x = a("cx"), y = a("cy"), r = a("r"), k = 0.5523 * r;
+    return `${p(x + r, y)} m ${p(x + r, y + k)} ${p(x + k, y + r)} ${p(x, y + r)} c ${p(x - k, y + r)} ${p(x - r, y + k)} ${p(x - r, y)} c ` +
+      `${p(x - r, y - k)} ${p(x - k, y - r)} ${p(x, y - r)} c ${p(x + k, y - r)} ${p(x + r, y - k)} ${p(x + r, y)} c h`;
+  };
+  const textOp = (el, st, fill, fa) => {
+    const raw = [...el.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join("");
+    if (!raw.trim()) return;
+    const t = winAnsi(raw), size = parseFloat(st["font-size"]) || 10;
+    const mono = /mono|courier|menlo|consolas/i.test(st["font-family"] || ""), bold = parseInt(st["font-weight"], 10) >= 600;
+    let w = 0;
+    for (const ch of t) w += glyphW(ch.charCodeAt(0), mono, bold);
+    w *= size / 1000;
+    const anchor = el.getAttribute("text-anchor"), dx = anchor === "middle" ? -w / 2 : anchor === "end" ? -w : 0;
+    const x = parseFloat(el.getAttribute("x")) || 0, y = parseFloat(el.getAttribute("y")) || 0;
+    const rot = /rotate\(\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)\s*\)/.exec(el.getAttribute("transform") || "");
+    const ang = rot ? +rot[1] * Math.PI / 180 : 0, cx = rot ? +rot[2] : 0, cy = rot ? +rot[3] : 0, co = Math.cos(ang), si = Math.sin(ang);
+    // Glyphs stand upright against the page's flipped y, then turn with the one rotate(a cx cy) the plot uses.
+    const ex = co * (x + dx - cx) - si * (y - cy) + cx, ey = si * (x + dx - cx) + co * (y - cy) + cy;
+    const font = mono ? (bold ? "F4" : "F3") : bold ? "F2" : "F1";
+    ops.push(`q ${alpha(fa, 1)}${rgb(fill)} rg BT /${font} ${n(size)} Tf ${n(co)} ${n(si)} ${n(si)} ${n(-co)} ${n(ex)} ${n(ey)} Tm (${t.replace(/[\\()]/g, s => "\\" + s)}) Tj ET Q`);
+  };
+  for (const el of svg.querySelectorAll("*")) {
+    const tag = el.tagName.toLowerCase(), st = styleOf(el);
+    // display is not inherited, so a hidden group is found by looking upward; visibility is.
+    if (tag === "g" || tag === "title" || el.closest('[style*="display:none"]') || st.visibility === "hidden") continue;
+    const o = parseFloat(st.opacity || "1") * upward(el);
+    const fill = st.fill && st.fill !== "none" ? colourOf(st.fill) : null, stroke = st.stroke && st.stroke !== "none" ? colourOf(st.stroke) : null;
+    const fa = fill ? fill.a * parseFloat(st["fill-opacity"] || "1") * o : 0, sa = stroke ? stroke.a * parseFloat(st["stroke-opacity"] || "1") * o : 0;
+    if (tag === "text") { if (fill && fa > 0) textOp(el, st, fill, fa); continue; }
+    const geom = shapeOf(el, tag), doFill = !!fill && fa > 0 && tag !== "line", doStroke = !!stroke && sa > 0;
+    if (!geom || (!doFill && !doStroke)) continue;
+    let s = `q ${alpha(doFill ? fa : 1, doStroke ? sa : 1)}`;
+    if (doFill) s += `${rgb(fill)} rg `;
+    if (doStroke) {
+      const dash = (st["stroke-dasharray"] || "none") === "none" ? [] : st["stroke-dasharray"].split(/[\s,]+/).map(parseFloat).filter(Number.isFinite);
+      s += `${rgb(stroke)} RG ${n(parseFloat(st["stroke-width"]) || 1)} w [${dash.map(n).join(" ")}] 0 d ${({round: 1, square: 2})[st["stroke-linecap"]] || 0} J `;
+    }
+    ops.push(`${s}${geom} ${doFill && doStroke ? "B" : doFill ? "f" : "S"} Q`);
+  }
+  const content = ops.join("\n"), gsl = [...states.values()];
+  const fonts = [["F1", "Helvetica"], ["F2", "Helvetica-Bold"], ["F3", "Courier"], ["F4", "Courier-Bold"]];
+  const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /Font << ${fonts.map(([k], i) => `/${k} ${5 + i} 0 R`).join(" ")} >> ` +
+      `/ExtGState << ${gsl.map((g, i) => `/${g.name} ${9 + i} 0 R`).join(" ")} >> >> >>`,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    ...fonts.map(([, base]) => `<< /Type /Font /Subtype /Type1 /BaseFont /${base} /Encoding /WinAnsiEncoding >>`),
+    ...gsl.map(g => `<< /Type /ExtGState /ca ${n(g.fa)} /CA ${n(g.sa)} >>`)];
+  // Every character here is one byte, so string lengths are the byte offsets the cross-reference needs.
+  let pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
+  const at = objs.map((o, i) => { const off = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return off; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(o => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Uint8Array.from(pdf, ch => ch.charCodeAt(0));
+}
+/** Spectrum D drawn into svg at width W: the sequence ladder, the axes, the peaks and their labels, the threshold and
+ *  prominent lines, and the pins of the pointers. view holds what the person has set, so the page and the run report draw
+ *  through this one function: cfg, the settings; zoom, [lo, hi] or null; hide, the legend kinds turned off; glow, the
+ *  residues Highlight ... lights, and isoGlow; gaps, the gap kinds lit; marks, the viewed question's marks or null;
+ *  picking, whether the gap's letters are being picked; pins, the reply's pointers drawn; names, the names given to
+ *  unannotated peaks; cursor, the keyboard's peak or null. Sets geo, which the page's hit tests read, and returns the
+ *  ladder's geometry. */
+function drawSpectrum(svg, D, W, view) {
+  // A sequence run on in more rows lowers the spectrum by what they add to the band above it, and the plot grows by as
+  // much, so the spectrum keeps its height.
+  const LG = ladderGeom(D.n, W), drop = Math.max(0, Math.ceil(LG.lastRow.bNum + 16) - PAD.t), H = (W < 600 ? 330 : 400) + drop;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const lo0 = Math.max(0, Math.floor((D.mzMin - 20) / 50) * 50);
+  const hi0 = Math.ceil((Math.max(D.mzMax, D.precMz) + 20) / 50) * 50;
+  const [lo, hi] = view.zoom || [lo0, hi0];
+  const x0 = PAD.l, x1 = W - PAD.r, yb = H - PAD.b, yt = PAD.t + drop;
+  const xs = mz => x0 + (mz - lo) / (hi - lo) * (x1 - x0);
+  const ys = rel => yb - rel / 112 * (yb - yt);
+  geo = {xs, ys, inv: px => lo + (px - x0) / (x1 - x0) * (hi - lo), W, H, x0, x1, yb, yt, lo, hi, D};
+
+  const glow = view.glow;
+  drawLadder(svg, D, W, view);
+  // A nice step, coarsened until the widest value, 0.6 em a character in the monospace tick face, clears its
+  // neighbours by half an em: the larger values crowd a narrow plot, and a zoom's decimals more so. A value that
+  // would run past the plot's edge keeps its tick and loses its number.
+  let step = niceStep(hi - lo, W < 600 ? 5 : 9), dec = 0;
+  const fits = s => { dec = Math.max(0, -Math.floor(Math.log10(s))); return (x1 - x0) * s / (hi - lo) >= (Math.max(Math.abs(lo), Math.abs(hi)).toFixed(dec).length * 0.6 + 0.5) * PLOT_FONT.tick; };
+  while (!fits(step)) step *= Math.round(step / 10 ** Math.floor(Math.log10(step))) === 2 ? 2.5 : 2;
+  for (let j = Math.ceil(lo / step); j * step <= hi; j++) {
+    const v = j * step, label = v.toFixed(dec), half = label.length * 0.3 * PLOT_FONT.tick;
+    svgEl("line", {x1: xs(v), x2: xs(v), y1: yb, y2: yb + 5, class: "ax"}, svg);
+    if (xs(v) - half >= 0 && xs(v) + half <= W) svgEl("text", {x: xs(v), y: yb + 23, "text-anchor": "middle", class: "axn", style: fontPx("tick")}, svg, label);
+  }
+  for (const v of [25, 50, 75, 100]) {
+    svgEl("line", {x1: x0, x2: x1, y1: ys(v), y2: ys(v), class: "grid"}, svg);
+    svgEl("text", {x: x0 - 10, y: ys(v) + PLOT_FONT.tick / 3, "text-anchor": "end", class: "axn", style: fontPx("tick")}, svg, String(v));
+  }
+  svgEl("text", {x: (x0 + x1) / 2, y: H - 7, "text-anchor": "middle", class: "axt", style: fontPx("title")}, svg, tx("interface.plot.x"));
+  svgEl("text", {x: 16, y: (yt + yb) / 2, "text-anchor": "middle", class: "axt", style: fontPx("title"), transform: `rotate(-90 16 ${(yt + yb) / 2})`}, svg, tx("interface.plot.y"));
+
+  const pins = view.pins;
+  const clip = (a, b) => [Math.max(a, lo), Math.min(b, hi)], regionSpots = [];
+  if (view.marks) {
+    view.marks.regions.forEach(([a, b]) => {
+      const [u, v] = clip(a, b);
+      if (v > u) svgEl("rect", {x: xs(u), y: yt, width: xs(v) - xs(u), height: yb - yt, class: "rsel"}, svg);
+    });
+  }
+  pins.forEach(({e, k, n}) => {
+    // A gap pointer lights its letters on the sequence instead, when its line in the reply is pointed at.
+    if (e.kind !== "region" || e.residues) return;
+    e.spans.forEach(([a, b]) => {
+      const [u, v] = clip(a, b);
+      if (v <= u) return;
+      svgEl("rect", {x: xs(u), y: yt, width: xs(v) - xs(u), height: yb - yt, class: "rmod", "data-ev": k}, svg);
+      // Its pin starts at its corner, or its middle where the corner leaves no room.
+      regionSpots.push({k, n, x: Math.min(xs(u) + 11, (xs(u) + xs(v)) / 2), y: yt + 11, within: [xs(u), xs(v)]});
+    });
+  });
+  const peakSpots = pins.filter(({e}) => e.kind === "peak" && e.mz >= lo && e.mz <= hi).map(({e, k, n}) => ({k, n, x: xs(D.peaks[e.i].mz), y: ys(D.peaks[e.i].rel), ring: true}));
+  const thrY = ys(view.cfg.thresholdPct), promY = ys(promPct(view.cfg));
+  drawLines(svg, thrY, promY);
+  svgEl("line", {x1: x0, x2: x1, y1: yb, y2: yb, class: "ax"}, svg);
+  svgEl("line", {x1: x0, x2: x0, y1: yt - 4, y2: yb, class: "ax"}, svg);
+
+  const selSet = new Set(view.marks ? view.marks.peaks : []);
+  const vis = D.peaks.filter(p => p.mz >= lo && p.mz <= hi && !view.hide.has(peakClass(D, p))), colour = p => peakClass(D, p);
+  // Highlighting proline or the tryptic residues lights the ions that indicate them, highlighting isotopes
+  // lights every isotope peak, and either fades the rest to half.
+  const lit = p => (glow.size > 0 && [...indicates(D, p)].some(r => glow.has(r))) || (view.isoGlow && p.isoOf !== null);
+  const fading = glow.size > 0 || view.isoGlow, prom = p => p.above && atLeast(p, promPct(view.cfg));
+  for (const p of vis) if (lit(p)) svgEl("line", {x1: xs(p.mz), x2: xs(p.mz), y1: yb, y2: ys(p.rel), class: "halo", style: `animation-delay:-${Date.now() % 1100}ms`}, svg);
+  for (const p of vis.slice().sort((u, v) => u.above - v.above)) {
+    const x = xs(p.mz), y = ys(p.rel), fade = fading && !lit(p) ? " dim" : "";
+    if (prom(p)) svgEl("line", {x1: x, x2: x, y1: yb, y2: y, class: `pkglow ${colour(p)}${fade}`}, svg);
+    // A marked bar keeps the mark's colour; its underlay still says how strong it is.
+    const cls = `pk ${colour(p)}${p.kind === "iso" ? " iso" : ""}${selSet.has(p.i) ? " sel" : prom(p) ? " prom" : ""}${lit(p) ? " lit" : fade}`;
+    svgEl("line", {x1: x, x2: x, y1: yb, y2: y, class: cls}, svg);
+    if (selSet.has(p.i)) svgEl("circle", {cx: x, cy: y, r: 3.6, class: "cap"}, svg);
+  }
+  const taken = drawLineLabels(svg, thrY, promY, peakSpots, view.cfg);
+  // The ion labels are placed once without drawing, the pins off them where there is room, and the labels placed again
+  // around the pins, so that a label makes way only for a pin with no room anywhere else. Pins keep over the spectrum,
+  // reaching 10 above its top as they always could, and off the axis.
+  const labelOpt = {names: view.names, taken, limit: LG.lastRow.bNum - 3, dim: p => fading && !lit(p), prom: promPct(view.cfg)};
+  const spots = [...peakSpots, ...regionSpots], placed = spots.length ? placePins(spots, taken, drawLabels(null, vis, xs, ys, colour, x0, x1, labelOpt), [x0, yt - 10, x1, yb - 1]) : [];
+  drawLabels(svg, vis, xs, ys, colour, x0, x1, {...labelOpt, pins: placed});
+  peakSpots.forEach(s => svgEl("circle", {cx: s.x, cy: s.y, r: PIN.r, class: "ring", "data-ev": s.k}, svg));
+  placed.forEach(s => pinAt(svg, s));
+  geo.pinless = new Set(spots.map(s => s.k).filter(k => !placed.some(p => p.k === k)));
+  const cp = view.cursor !== null && D.peaks[view.cursor];
+  if (cp && cp.mz >= lo && cp.mz <= hi) svgEl("path", {d: `M${xs(cp.mz)},${yb + 3} l-5,8 h10 z`, class: "kcur"}, svg);
+  return LG;
+}
+</script>
+
+<script>
+"use strict";
+// b and y in their ion colours, as Rytis set it on 2026-11-02: a lower-case b or y standing alone, as in "b ions", "b and
+// y" or *b*, and an ion name, b or y and its number with its charge and loss, as y6, y8²⁺ or b1−2H₂O, whole. A tag passes
+// untouched, as does an entity and the text of a textarea, script, style, svg, code or pre; no other letter or word is
+// touched, a peptide being upper case. Markup written into the cards, the path, the list, the rules, the Information
+// panel, the legend's explanations and the markup's own words comes through ionTint; the head, the banner, the
+// citation, the coverage reading's options and the note window's lines are written as they are.
+const ION_WORDS = /&#?\w+;|(?<![\p{L}\p{N}_\\])([by])(?:\d+(?:[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]|−\d*[A-Z][A-Za-z₀-₉]*)*)?(?![\p{L}\p{N}_])/gu;
+const ionTint = html => html.replace(/<(textarea|script|style|svg|code|pre)\b[\s\S]*?<\/\1>|<[^>]*>|[^<]+/gi, part =>
+  (part[0] === "<" ? part : part.replace(ION_WORDS, (m, s) => (s ? `<span class="ion-${s}">${m}</span>` : m))));
+const setHtml = (el, html) => { el.innerHTML = ionTint(html); };
+// The same door for an element written whole, as the list writes one of its items.
+const setOuter = (el, html) => { el.outerHTML = ionTint(html); };
+// The markup names its words by key, data-t for an element's text and data-t-label for its aria-label, so they live
+// only in the text files. A <span data-t> beside an input or a swatch gives way to its words, so the element holds them
+// itself: a reading of the page by each element's own text, as a browser agent's is, then still finds the legend's
+// and the fields' names.
+// Where b or y in the words needs a span of its own, a span keeps them together instead, so a flex row such as a
+// legend key does not set its words apart.
+// The legend's keys stand in a template the run report reads too; here they take its place before their words are set.
+{ const keys = document.getElementById("legend-keys"); keys.replaceWith(keys.content.cloneNode(true)); }
+for (const el of document.querySelectorAll("[data-t]")) {
+  const html = ionTint(textEsc(tx(el.dataset.t)));
+  if (el.tagName === "SPAN" && !html.includes("<")) el.replaceWith(tx(el.dataset.t)); else el.innerHTML = html;
+}
+for (const el of document.querySelectorAll("[data-t-label]")) el.setAttribute("aria-label", tx(el.dataset.tLabel));
+// The page's 150% needs a browser whose getBoundingClientRect follows CSS zoom, as Chromium 128 and Safari 26.4 on
+// do; in an older one the plot's clicks would land beside their peaks, and in one without zoom the breakpoints
+// would be off, so there the page falls back to 100% and browser zoom does the rest.
+{
+  const root = document.documentElement, want = parseFloat(getComputedStyle(root).getPropertyValue("--page-zoom")) || 1;
+  const zoomed = Math.abs(parseFloat(getComputedStyle(root).zoom) - want) < 0.01 && root.getBoundingClientRect().width > innerWidth * 0.8;
+  if (want !== 1 && !zoomed) root.style.setProperty("--page-zoom", "1");
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+// source is the loaded file's name, as the banners say it. Nothing on the page reads it back; the flow test reads it
+// to tell which load happened, and loadControls keeps the controls file's beside its spectra for the same reason.
+const S = {specs: [], source: "", cur: 0, cfg: {...DEFAULTS}, walks: new Map(), zoom: null,
+  cursor: null, rcursor: null, hover: null, evLit: null, hide: new Set(), isoGlow: false, gapGlow: new Set(), gapAuto: null, setGloss: null, pending: null, bannerHtml: "", gloss: null, lastGif: -1, glow: new Set(),
+  controls: null, ctlMatch: new Map(), ctlCache: new Map()};
+// A group of the reply's pointers flows into columns when its longest note is at most this many characters, and keeps
+// one a line otherwise. On the examples' replies the labels flow, an ion's of 17 to 22 characters and an unannotated
+// peak's of 34 or 35, and the few sentences as short, such as "b3 indicates none of P, K or R"; the proline notes run
+// from 61 characters, and every gap description of 36 or fewer shares its group with a longer note.
+const COLUMN_NOTE = 36;
+const POINTER_HEAD = Object.fromEntries(["b", "y", "other"].map(g => [g, txh(`reply.group.${g}`)]));
+const cfgKey = c => `${c.thresholdPct}|${c.prominentPct}|${c.tol}|${c.tolUnit}|${c.nearlyPct}|${c.coverMode}|${c.majorGap}`;
+const cfgVals = c => ({threshold: c.thresholdPct, prominent: c.prominentPct, tol: c.tol, unit: c.tolUnit, nearly: c.nearlyPct,
+  coverage: COVER_MODES[c.coverMode].short, major: c.majorGap});
+// The settings as words, plain for the files, and as markup, each value a link to its control, for the cards.
+const cfgText = c => tx("reply.settings", cfgVals(c)), cfgHtml = c => txh("reply.settings", cfgVals(c));
+// ponytail: a 40-entry first-in first-out cache; enough for a slider sweep plus every judged card.
+const cache = new Map();
+
+/** The model's reading of spectrum i under cfg, or null when the record cannot be read. */
+function assessFor(i, cfg) {
+  const s = S.specs[i], key = `${i}|${cfgKey(cfg)}`;
+  if (s.error) return null;
+  if (!cache.has(key)) {
+    try { cache.set(key, assess(s, cfg)); } catch (e) { s.error = tx("model.unreadable", {reason: e.message}); return null; }
+    if (cache.size > 40) cache.delete(cache.keys().next().value);
+  }
+  return cache.get(key);
+}
+const assessment = () => assessFor(S.cur, S.cfg);
+// A judged step keeps the settings it was judged under, so moving the slider later does not
+// rewrite an answer already given.
+const stepCfg = st => st.cfg || S.cfg;
+// A statement counts once it is complete; until then the step is judged on its answer alone.
+function claimOf(st) {
+  return answerAlone(st) ? null : statementOf(st);
+}
+/** The statement a step's reasoning makes, once complete, else null. */
+function statementOf(st) {
+  const c = st.claim, kind = BUILDERS[st.node];
+  // A No on extra peaks, gap explanations, peaks beyond the end or peaks in the gaps says one statement of its own, as
+  // Rytis set them on 2026-11-03, about the marks.
+  if (st.answer === "no" && NO_KIND[st.node]) return c.says ? {kind: NO_KIND[st.node], says: c.says} : null;
+  // "In some of them" names which, and the statement is about each one named.
+  const named = PICKS.has(st.node) && c.quant === "some" ? c.subset.filter(k => st.sel.peaks.includes(k)) : null;
+  if (kind === "signal") return c.quant && c.signal && (!named || named.length) ? {kind, quant: c.quant, signal: c.signal, ...(named ? {subset: named} : {})} : null;
+  // Unannotated ions, as Rytis set it on 2026-11-02: the one statement the answer takes, about the marked ions.
+  if (kind === "between") return c.between ? {kind, says: st.answer} : null;
+  // At or above the prominent line argues that there are prominent peaks in the gaps, lower that there are not.
+  if (kind === "unannot") return c.signal ? {kind: "signal", quant: "all", signal: c.signal, supports: c.signal === "strong" ? "yes" : "no"} : null;
+  if (kind === "major") return c.major ? {kind, major: c.major} : null;
+  if (kind === "explain") return st.answer === "yes" && c.reasons.length ? {kind, reasons: c.reasons.slice()} : null;
+  // Coverage, as Rytis set it on 2026-11-02: the statement of each group pressed, one at least.
+  if (kind === "gaps") {
+    const said = ["all", "b", "y"].filter(g => c.series[g]);
+    return said.length ? {kind, ...Object.fromEntries(said.map(g => [g, c.series[g]]))} : null;
+  }
+  if (kind !== "ions") return null;
+  const ids = ionBlocks(st);
+  const done = k => c.ions[k] && c.ions[k].res && c.ions[k].explain;
+  return ids.length && ids.every(done) ? {kind, ions: Object.fromEntries(ids.map(k => [k, c.ions[k]]))} : null;
+}
+function judgeStep(st, i = S.cur) {
+  const A = assessFor(i, stepCfg(st));
+  if (answerAlone(st)) return judgeAnswer(st.answer, A.verdicts[st.node]);
+  return judgeReasoned(st.answer, marksOf(st), A.verdicts[st.node], A.D, st.node, claimOf(st));
+}
+/** A judged step's pointers in the order its reply lists them and the plot numbers them, as Rytis asked on 2026-10-29:
+ *  b ions, then y ions, then Other, which holds every other peak and then the pointers that are not peaks: stretches
+ *  of the spectrum and places on the sequence. Peaks go by m/z, lowest first, and the rest in the model's order. A
+ *  peak's group is its legend class under the step's own settings, so an isotope joins its parent's series. Each item
+ *  keeps k, its index in pointAt, which its flash button and its marks on the plot are keyed on, and gets n, the number
+ *  it shows in the reply and on its pin, which a pointer on the sequence does not carry. */
+function pointerGroups(st) {
+  const D = assessFor(S.cur, stepCfg(st)).D, groups = {b: [], y: [], other: []};
+  judgeStep(st).pointAt.forEach((e, k) => {
+    const cls = e.kind === "peak" ? peakClass(D, D.peaks[e.i]) : "other";
+    groups[cls === "b" || cls === "y" ? cls : "other"].push({e, k});
+  });
+  let n = 0;
+  return Object.entries(groups).filter(([, items]) => items.length).map(([g, items]) => ({g,
+    items: [...items.filter(x => x.e.kind === "peak").sort((u, v) => u.e.mz - v.e.mz), ...items.filter(x => x.e.kind !== "peak")].map(x => ({...x, n: ++n}))}));
+}
+function walk(k = S.cur) {
+  if (!S.walks.has(k)) S.walks.set(k, {steps: [newStep("q1")], view: 0});
+  return S.walks.get(k);
+}
+function newStep(node) {
+  return {node, answer: null, phase: "ask", sel: {peaks: [], regions: [], residues: []}, cfg: null, claim: freshClaim()};
+}
+const freshClaim = () => ({groups: [], added: {}, quant: null, signal: null, between: false, says: null, series: {all: null, b: null, y: null}, major: null, subset: [], reasons: [], ions: {}, open: null, explain: false});
+// The residues Highlight ... lights, proline or lysine and arginine, on every card since Rytis moved them there from the
+// prominent-ions card on 2026-11-02.
+const activeGlow = () => new Set([...S.glow].flatMap(g => (g === "KR" ? ["K", "R"] : [g])));
+function outcomeOf(w) {
+  if (!w.steps.length || w.steps.some(st => st.phase !== "judged")) return null;
+  const last = w.steps[w.steps.length - 1], nxt = FLOW[last.node][last.answer];
+  return FLOW[nxt] ? null : nxt;
+}
+function viewedStep() { const w = walk(); return w.view < w.steps.length ? w.steps[w.view] : null; }
+function selecting() { const s = viewedStep(); return !S.inspect && !!s && s.phase === "select"; }
+// The step whose marks the plot and the sequence draw: an inspection's while See all questions is open, else the one in
+// view.
+const plotStep = () => (S.inspect ? inspectStep() : viewedStep());
+// Marks a person can make: letters on the major-gaps question after a Yes, peaks and regions elsewhere.
+function pickingLetters() { const s = viewedStep(); return selecting() && s.node === "q7" && s.answer === "yes"; }
+// Major gaps are pointed at by letters and gap explanations answered in words, so neither marks peaks.
+function peaksMarkable() { return selecting() && !["q5", "q7"].includes(viewedStep().node); }
+// On extra peaks and peaks beyond the end, "in some of them" narrows the marks to the peaks picked from its list: those
+// alone are highlighted and judged, and the rest Select all marked stay in the list to pick from. Rytis set it out on
+// 2026-10-28; unannotated ions had it from 2026-10-29 until their card took one statement on 2026-11-02.
+const PICKS = new Set(["q4", "q6"]);
+// The No statements of extra peaks, gap explanations, peaks beyond the end and peaks in the gaps, each a kind of its own,
+// as Rytis set them on 2026-11-03. A No on these was the whole answer from 2026-10-29 and 2026-10-30, marking nothing.
+const NO_KIND = Object.freeze({q4: "extra", q5: "unexplained", q6: "beyond", q8: "ingaps"});
+// The prominent-ions card, as Rytis set it on 2026-11-02: Yes or No is the whole answer unless "Please explain if you
+// can" is pressed. While it is not, the card hides its reasons.
+const hidesReasons = st => !!st && st.node === "q3" && !st.claim.explain;
+// Sent and judged on the answer alone, as Rytis set it on 2026-11-02 once Yes and No send the answer: the prominent ions
+// unless explained with an ion picked, and any answer whose reasoning is not complete. Since 2026-11-03 every other
+// card's defaults complete one, but for a gap-explanations Yes with no missing cleavage to give a reason, and a
+// statement taken back leaves none.
+const answerAlone = st => !!st && ((st.node === "q3" && (!st.claim.explain || !st.sel.peaks.length)) || lacks(st));
+// The marks a step's answer carries, none while the prominent-ions card hides its reasons; the plot, the sequence, Clear
+// my selections, the judgement and the export read them from here.
+const answerMarks = st => (hidesReasons(st) ? {peaks: [], regions: [], residues: []} : st.sel);
+const markCount = st => { const m = answerMarks(st); return m.peaks.length + m.regions.length + m.residues.length; };
+const someOf = st => PICKS.has(st.node) && st.claim.quant === "some";
+const marksOf = st => { const m = answerMarks(st); return someOf(st) ? {...m, peaks: m.peaks.filter(k => st.claim.subset.includes(k))} : m; };
+
+/* ---------- the busy bar ---------- */
+// A wide export loads in one synchronous stretch in which the page paints nothing. Measured on 2026-11-03 in Chromium 152
+// on an M4 Pro, the 37.8 MB export of 6,841 PSMs took 344 ms to parse and 271 ms more to list as spectra, and 367 ms to
+// parse as controls. The examples, a settings change, a CSV export of 60 walked spectra and See all questions took at most
+// 44 ms and have no bar. With a wide export as the list a click or slider step took about 0.2 s, the list written anew,
+// until renderList wrote only the items that changed: 18 and 10 ms on 6,841 spectra in headless Chrome, 2026-11-18.
+const busyEl = $("busy"), busyText = $("busytext");
+// Two frames: the first commits the bar's style and the second paints it, so the work starts once the bar is on screen. A
+// hidden tab gets no frames at all, so a timeout settles it there.
+const nextPaint = () => new Promise(r => {
+  let done = false;
+  const go = () => { if (!done) { done = true; r(); } };
+  requestAnimationFrame(() => requestAnimationFrame(go));
+  setTimeout(go, 120);
+});
+// A depth, not a flag, so an operation ending inside another leaves the bar up.
+let busyDepth = 0;
+async function busy(label) {
+  busyDepth++;
+  busyText.textContent = label;
+  busyEl.hidden = false;
+  await nextPaint();
+}
+const busySay = label => { busyText.textContent = label; };
+function idle() {
+  busyDepth = Math.max(0, busyDepth - 1);
+  if (!busyDepth) busyEl.hidden = true;
+}
+async function withBusy(label, fn) {
+  await busy(label);
+  try { return await fn(busySay); } finally { idle(); }
+}
+// A file of BUSY_BYTES or more loads under the bar. Measured as above, the median of three runs on whole-record cuts of
+// that export: up to 8 MB a load took 125 ms or less as spectra and 120 ms or less as controls, too short for a bar to be
+// read, and its two frames' wait would only slow it; 12 MB took 196 and 146 ms. Every export the page has met is under
+// 2.3 MB or over 30 MB.
+const BUSY_BYTES = 10e6;
+const megabytes = bytes => fmt(bytes / 1e6, 1);
+/** A file's spectra loaded, at BUSY_BYTES or more under the bar: the parse, then the list, each named as it starts. */
+async function loadSpectra(text, source, bytes) {
+  if (bytes < BUSY_BYTES) return load(text, source);
+  await withBusy(tx("interface.busy.parse", {source, mb: megabytes(bytes)}), async say => {
+    const specs = parseMgf(text);
+    say(tx("interface.busy.list", {n: specs.length}));
+    await nextPaint();
+    load(text, source, specs);
+  });
+}
+/** A file's controls loaded, at BUSY_BYTES or more under the bar, which names their parse, the step that blocks. */
+async function loadControlsFile(text, source, bytes) {
+  if (bytes < BUSY_BYTES) return loadControls(text, source);
+  await withBusy(tx("interface.busy.controls", {source, mb: megabytes(bytes)}), () => loadControls(text, source));
+}
+
+/* ---------- loading ---------- */
+function judgedCount() { return [...S.walks.values()].filter(w => w.steps.some(st => st.phase === "judged")).length; }
+function requestLoad(text, source, bytes = text.length) {
+  const n = judgedCount();
+  if (n) {
+    S.pending = {text, source, bytes};
+    const what = source === "example" ? tx("interface.load.replace.example") : source;
+    banner(`${txh("interface.load.replace", {source: what, n})} ${txh("interface.load.replace.keep")} ` +
+      `<button type="button" class="btn small" data-load="yes">${esc(tx("interface.load.replace.yes"))}</button> ` +
+      `<button type="button" class="btn ghost small" data-load="no">${esc(tx("interface.load.replace.no"))}</button>`, true, false);
+    return;
+  }
+  loadSpectra(text, source, bytes);
+}
+/* ---------- score-matched controls ---------- */
+// A verdict means little on its own in a complex lysate: the model calls many known-real PSMs false
+// at a low score. So each spectrum is set beside the control PSMs nearest to it in Hyperscore.
+const MATCH_K = 30;
+function loadControls(text, source) {
+  const all = parseMgf(text), ok = all.filter(s => !s.error && Number.isFinite(parseFloat(s.params.HYPERSCORE)));
+  if (!ok.length) { banner(txh("interface.controls.unusable", {source}), true); return; }
+  ok.forEach((s, k) => Object.assign(s, {k, hyper: parseFloat(s.params.HYPERSCORE)}));
+  S.controls = {source, specs: ok};
+  S.ctlMatch.clear();
+  S.ctlCache.clear();
+  const hs = ok.map(s => s.hyper), said = {source, n: ok.length, range: scoreRange({lo: Math.min(...hs), hi: Math.max(...hs)}), dropped: all.length - ok.length};
+  banner(`${all.length > ok.length ? txh("interface.controls.loaded.dropped", said) : txh("interface.controls.loaded", said)} ` +
+    txh("interface.controls.nearest", {n: MATCH_K}), false);
+  renderAll();
+}
+/** The controls nearest in Hyperscore to spectrum i, never the spectrum itself. */
+function matchedControls(i) {
+  const s = S.specs[i], h = parseFloat(s.params && s.params.HYPERSCORE);
+  if (!S.controls || s.error || !Number.isFinite(h)) return null;
+  if (!S.ctlMatch.has(i)) {
+    const near = S.controls.specs.filter(c => c.title !== s.title).map(c => [c, Math.abs(c.hyper - h)])
+      .sort((a, b) => a[1] - b[1]).slice(0, MATCH_K).map(x => x[0]);
+    S.ctlMatch.set(i, {near, lo: Math.min(...near.map(c => c.hyper)), hi: Math.max(...near.map(c => c.hyper))});
+  }
+  return S.ctlMatch.get(i);
+}
+/** How the model answers each question, and where it ends, on spectrum i's matched controls under cfg. */
+function controlRates(i, cfg) {
+  const m = matchedControls(i);
+  if (!m || !m.near.length) return null;
+  const answers = {}, outcomes = {};
+  let n = 0;
+  for (const c of m.near) {
+    const key = `${c.k}|${cfgKey(cfg)}`;
+    if (!S.ctlCache.has(key)) {
+      let r = null;
+      try { const A = assess(c, cfg); r = {ans: Object.fromEntries(Object.keys(FLOW).map(q => [q, A.verdicts[q].answer])), out: A.modelOutcome}; } catch (e) { r = null; }
+      S.ctlCache.set(key, r);
+      if (S.ctlCache.size > 4000) S.ctlCache.delete(S.ctlCache.keys().next().value);
+    }
+    const r = S.ctlCache.get(key);
+    if (!r) continue;
+    n++;
+    for (const q in r.ans) { answers[q] = answers[q] || {yes: 0, no: 0}; answers[q][r.ans[q]]++; }
+    outcomes[r.out] = (outcomes[r.out] || 0) + 1;
+  }
+  return n ? {lo: m.lo, hi: m.hi, n, answers, outcomes} : null;
+}
+const scoreRange = R => tx("interface.controls.range", {lo: fmt(R.lo, 1), hi: fmt(R.hi, 1)});
+// specs is given where the busy bar parsed the text a step before.
+function load(text, source, specs = parseMgf(text)) {
+  if (!specs.length) { banner(txh("interface.load.empty", {source}), true); return; }
+  Object.assign(S, {specs, source, cur: 0, walks: new Map(), zoom: null, cursor: null, pending: null});
+  S.ctlMatch.clear();
+  cache.clear();
+  const bad = specs.filter(s => s.error).length;
+  banner(source === "example" ? "" : bad ? txh("interface.load.done.unreadable", {source, n: specs.length, bad}) : txh("interface.load.done", {source, n: specs.length}), false);
+  renderAll();
+}
+function banner(html, warn, remember = true) {
+  const b = $("banner");
+  b.innerHTML = html;
+  b.classList.toggle("warn", !!warn);
+  if (remember) S.bannerHtml = html;
+}
+
+/* ---------- list and header ---------- */
+// The list as last written, item by item, and the spectra it was written for. A render writes only the items whose
+// markup changed, and the whole list only for other spectra: the 2026-11-11 audit timed every click and slider step at
+// about 0.2 s on a list of 6,841, nearly all of it the list written anew where at most a few items had changed.
+let listShown = {specs: null, items: []};
+function renderList() {
+  $("listHead").textContent = tx("interface.list.head", {n: S.specs.length});
+  const items = S.specs.map((s, i) => {
+    const w = S.walks.get(i), out = w && outcomeOf(w);
+    const st = s.error ? esc(tx("interface.list.unreadable")) : out ? `<span class="chip o-${out}">${esc(OUTCOMES[out])}</span>`
+      : w && w.steps.some(x => x.phase !== "ask") ? esc(tx("interface.list.started")) : esc(tx("interface.list.new"));
+    return `<li><button type="button" data-i="${i}" class="${i === S.cur ? "cur" : ""}"${i === S.cur ? ' aria-current="true"' : ""}><span class="n">${i + 1}</span>` +
+      `<span class="pep">${esc(s.pep ? s.pep.seq : s.seqText || s.title)}${s.charge ? ` ${s.charge}+` : ""}</span><span class="st">${st}</span></button></li>`;
+  });
+  const list = $("list"), shown = list.children;
+  if (listShown.specs !== S.specs || shown.length !== items.length) setHtml(list, items.join(""));
+  else items.forEach((h, i) => { if (h !== listShown.items[i]) setOuter(shown[i], h); });
+  listShown = {specs: S.specs, items};
+}
+/** The keys export_mgf writes on a record it marks, each in words: under --all-ranks the PSM's rank and its scan's best
+ *  peptide, that peptide's hyperscore and rank, and MATCHED_IN for a match through Mapped Proteins alone. */
+const RECORD_MARKS = Object.freeze({RANK: v => tx("interface.head.rank", {rank: v}),
+  SCAN_BEST_PEPTIDE: v => tx("interface.head.best.peptide", {peptide: v}), SCAN_BEST_HYPERSCORE: v => tx("interface.head.best.hyperscore", {score: v}),
+  SCAN_BEST_RANK: v => tx("interface.head.best.rank", {rank: v}), MATCHED_IN: v => tx("interface.head.matched", {where: v})});
+/** The peptide and its charge. Rytis took the record's facts out of the line under them on 2026-11-02; a problem with the
+ *  record stays there, as nothing else shows one: a precursor that cannot confirm the peptide or does not fit it, and the
+ *  reader's own warnings, such as a charge it inferred. Since 2026-11-18 (D-F59) the marks of RECORD_MARKS follow, where
+ *  the record carries them, so a rank 2 chimeric spectrum or a peptide matched only through Mapped Proteins is not judged
+ *  unmarked; a record without them reads as before. */
+function renderHead() {
+  const s = S.specs[S.cur], h = $("specHead");
+  if (s.error) { h.innerHTML = `<span class="seq">${esc(s.seqText || s.title)}</span><span class="meta">${esc(s.title)}</span>`; return; }
+  const marks = Object.keys(RECORD_MARKS).filter(k => s.params[k]).map(k => esc(RECORD_MARKS[k](s.params[k])));
+  const problems = [precursorProblem(s), ...s.warnings.map(esc), ...marks].filter(Boolean);
+  h.innerHTML = `<span class="seq">${esc(s.pep.text)}</span><span class="z">${s.charge}+</span>` +
+    (problems.length ? `<span class="meta">${problems.join(" · ")}</span>` : "");
+}
+/** A PEPMASS that cannot confirm the peptide, a calculated one or one off it, as a warning; "" where it fits or the
+ *  record has none. One off it names the column it came from where the record says, PEPMASS_SOURCE, which export_mgf
+ *  writes only when it is not the calibrated m/z, as Rytis decided on 2026-11-18 (D-F59), so an uncalibrated value is
+ *  seen as one; the line stays at PRECURSOR_FIT_PPM, MSFragger's precursor window. */
+function precursorProblem(s) {
+  if (/calc/i.test(s.params.PEPMASS_SOURCE || "")) return `<span class="bad">${txh("interface.head.precursor.calculated")}</span>`;
+  if (!Number.isFinite(s.pepmass)) return "";
+  if (precursorFits(s.pep, s.charge, s.pepmass)) return "";
+  const off = {mz: fmt(s.pepmass, 4), ppm: fmt(precursorFit(s.pep, s.charge, s.pepmass).ppm, 0)}, source = s.params.PEPMASS_SOURCE;
+  return `<span class="bad">${source ? txh("interface.head.precursor.off.source", {...off, source}) : txh("interface.head.precursor.off", off)}</span>`;
+}
+
+/* ---------- the spectrum ---------- */
+function renderPlot() {
+  const svg = $("plot");
+  svg.replaceChildren();
+  const s = S.specs[S.cur], A = s.error ? null : assessment(), D = A && A.D;
+  const W = Math.max(320, Math.round($("plotwrap").clientWidth - 8));
+  if (!D) svg.setAttribute("viewBox", `0 0 ${W} ${W < 600 ? 330 : 400}`);
+  svg.classList.toggle("selecting", selecting());
+  svg.setAttribute("aria-label", pickingLetters() ? tx("interface.plot.label.letters") : tx("interface.plot.label"));
+  $("zoomReset").hidden = !S.zoom;
+  const marked = s.error || S.inspect ? null : viewedStep();
+  $("clearSel").disabled = !marked || !markCount(marked);
+  const gaps = shownGaps();
+  syncHighlight(gaps);
+  if (s.error) {
+    svgEl("text", {x: W / 2, y: (W < 600 ? 330 : 400) / 2, "text-anchor": "middle", class: "axt", style: fontPx("title")}, svg, tx("interface.plot.unreadable"));
+    geo = null;
+    return;
+  }
+  const st = plotStep();
+  // Unannotated ions picked on the prominent-ions question carry the names the drop-down gave them,
+  // numbered under the settings the step was judged at, as its reply numbers them.
+  const nD = st ? assessFor(S.cur, stepCfg(st)).D : D;
+  const view = {cfg: S.cfg, zoom: S.zoom, hide: S.hide, glow: activeGlow(), isoGlow: S.isoGlow, gaps,
+    marks: st && !S.hide.has("sel") ? marksOf(st) : null, picking: !!st && pickingLetters(),
+    // The pins number the pointers inside the reply's Reasoning, so the plot draws them only while it is open.
+    pins: st && st.phase === "judged" && st.reasoning && !S.hide.has("model") ? pointerGroups(st).flatMap(G => G.items) : [],
+    names: new Map(st && BUILDERS[st.node] === "ions" ? st.sel.peaks.filter(k => IONLISTS.u.test(nD.peaks[k])).map(k => [k, ionName(nD, nD.peaks[k])]) : []),
+    cursor: S.cursor};
+  const LG = drawSpectrum(svg, D, W, view);
+  // The hover highlight has its own layer, so moving the pointer redraws a few marks, never the plot.
+  geo.hov = svgEl("g", {}, svg);
+  if (S.hover && S.hover.cur === S.cur && D.peaks[S.hover.i]) hoverPeak(D.peaks[S.hover.i], S.hover.browsing);
+  view.pins.forEach(({e, k}) => { if (e.residues) for (const box of pointerBoxes(LG, e)) svgEl("rect", {...box, class: "evline", "data-ev": k}, svg); });
+  geo.ev = svgEl("g", {}, svg);
+  lightPointer(null);
+  svgEl("rect", {id: "rub", x: 0, y: geo.yt, width: 0, height: geo.yb - geo.yt, class: "rub"}, svg);
+  // Rytis took out the hint on marking peaks and regions on 2026-11-02; picking a gap's letters keeps its own.
+  $("hint").textContent = pickingLetters() ? `${tx("interface.hint.letters")} ${tx("interface.hint.keyboard")}` : "";
+  markPinless();
+}
+/** Marks each pointer of the viewed reply whose ring or stretch the plot draws with no pin, as placePins leaves out a
+ *  pin with no room to read as its own: its item shows its number hollow, and its title says why. renderPlot keeps
+ *  which in geo and marks them itself, as a zoom or a legend toggle redraws the plot without the reply. */
+function markPinless() {
+  const none = (geo && geo.pinless) || new Set();
+  for (const b of document.querySelectorAll('#track > article:not([inert]) [data-act="flash"]')) {
+    const off = none.has(+b.dataset.k);
+    b.classList.toggle("nopin", off);
+    if (off) b.title = tx("reply.pin.none"); else b.removeAttribute("title");
+  }
+}
+const peakShown = (D, p) => !S.hide.has(peakClass(D, p));
+/** The gap kinds lit now. On gap explanations every kind starts lit, as Rytis asked on 2026-10-30, in a set of the
+ *  card's own, so a box unticked there puts that kind out on that card alone and the person's own choice, S.gapGlow,
+ *  comes back as they left it when the card is left or the spectrum changed. Arriving at the card again lights all;
+ *  a spectrum with no gap lights nothing, so Highlight ... does not look pressed over nothing. */
+function shownGaps() {
+  const A = S.specs[S.cur] && !S.specs[S.cur].error && assessment(), st = A ? viewedStep() : null;
+  if (!st || st.node !== "q5") { S.gapAuto = null; return S.gapGlow; }
+  if (!S.gapAuto || S.gapAuto.step !== st) {
+    const D = A.D, gap = Array.from({length: D.n - 1}, (_, k) => k + 1).some(s => !D.yCov[s] || !D.bCov[s]);
+    S.gapAuto = {step: st, kinds: new Set(gap ? ["full", "y", "b"] : [])};
+  }
+  return S.gapAuto.kinds;
+}
+/** Highlight ...'s boxes show what is lit now, `gaps` the gap kinds, the card's own on gap explanations, and the button
+ *  looks pressed while any is ticked. */
+function syncHighlight(gaps) {
+  const ticked = {P: S.glow.has("P"), KR: S.glow.has("KR"), iso: S.isoGlow};
+  for (const box of $("highlightMenu").querySelectorAll("input")) box.checked = box.value in ticked ? ticked[box.value] : gaps.has(box.value);
+  $("highlight").classList.toggle("on", gaps.size > 0 || S.glow.size > 0 || S.isoGlow);
 }
 
 /* ---------- cards ---------- */
@@ -9226,9 +9509,6 @@ $("ownClose").addEventListener("click", () => closeOwn());
 $("own").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeOwn(); } });
 
 /* ---------- what the files look like ---------- */
-// A published view saves the example through the downloads capability, which arrives later or not at
-// all; a copy opened from disk has no window.claude and saves it itself.
-const downloadsP = globalThis.claude && globalThis.claude.use ? globalThis.claude.use("downloads") : Promise.resolve(null);
 function infoHtml() {
   const rec = $("example-mgf").textContent.split("END IONS")[0].trim().split("\n");
   const shown = [...rec.filter(l => !/^[0-9]/.test(l)).flatMap(l => (l.startsWith("SEQ=") ? [l, "HYPERSCORE=32.4"] : [l])),
@@ -9240,21 +9520,6 @@ function infoHtml() {
     `<div class="because"><button id="exampleDl" class="btn primary" type="button">${esc(tx("info.example.button"))}</button>` +
     `<span id="infoNote" class="selcount">${esc(tx("info.example.note"))}</span></div>` + txb("info.example.edits") +
     `<textarea id="exampleText" rows="10" readonly hidden aria-label="${esc(tx("info.example.label"))}"></textarea>`;
-}
-/** Offer a file: through the downloads capability in a published view, as a direct download from a
- *  copy opened from disk. Resolves "saved", or the capability's code, such as "declined". */
-async function saveFile(filename, data, type) {
-  const dl = await downloadsP;
-  if (dl) {
-    try { await dl.save({filename, data}); return "saved"; } catch (e) { return (e && e.code) || "unavailable"; }
-  }
-  if (globalThis.claude) return "unavailable";
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([data], {type}));
-  a.download = filename;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  return "saved";
 }
 async function saveExample() {
   const text = exampleMgf($("example-mgf").textContent), note = $("infoNote");
@@ -9367,212 +9632,8 @@ $("legend").addEventListener("click", e => {
 });
 
 /* ---------- the figure as SVG and PDF ---------- */
-// One render for both files: the plot as it stands, its zoom, marks, pointers and hidden parts, with
-// every style resolved onto its element in the light palette on a transparent canvas, so the figure
-// reads alike in any viewer and on paper whatever theme the page shows. Vector only, no raster.
-const FIG_STYLE = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "paint-order",
-  "opacity", "font-family", "font-size", "font-weight", "display", "visibility"];
-const ANIMATED = ["halo", "rglow"];
-// The saved figure's legend, as Rytis asked on 2026-11-03: each kind the page's legend keys, in its order, by the legend
-// button that keys it, with the classes the plot draws that kind with. A kind is listed only where the figure draws a
-// mark of it, read off the very marks the figure is cloned from, so a kind hidden from the legend, which the plot then
-// does not draw, goes with them. The ? buttons beside two keys are controls, and stay out.
-const FIG_LEGEND = Object.freeze({
-  b: c => c.has("b") && ((c.has("pk") && !c.has("sel")) || c.has("hook") || c.has("lab") || c.has("hnum")),
-  y: c => c.has("y") && ((c.has("pk") && !c.has("sel")) || c.has("hook") || c.has("lab") || c.has("hnum")),
-  other: c => c.has("other") && ((c.has("pk") && !c.has("sel")) || c.has("lab")),
-  none: c => c.has("none") && ((c.has("pk") && !c.has("sel")) || c.has("lab")),
-  below: c => c.has("below") && c.has("pk") && !c.has("sel"),
-  sel: c => (c.has("pk") && c.has("sel")) || ["cap", "rsel", "ladsel", "ladout"].some(k => c.has(k)) || (c.has("mark") && (c.has("hook") || c.has("hnum"))),
-  model: c => ["rmod", "ring", "pinbg", "evline", "evres"].some(k => c.has(k)),
-  "gap-full": c => c.has("gap") && c.has("full"),
-  "gap-y": c => c.has("gap") && c.has("y") && !c.has("full"),
-  "gap-b": c => c.has("gap") && c.has("b") && !c.has("full"),
-  modified: c => c.has("moddot"),
-});
-/** The legend under the figure, in rows that wrap to its width: for each kind drawn, the page legend's own swatch as
- *  vector marks, in the colour the page's key resolves to in the light palette the figure is saved in, and its words, in
- *  the plot's label size and the face and colour of the page legend's words. Returns the figure's new height. */
-function figureLegend(svg, kinds, W, top) {
-  const size = PLOT_FONT.label, rowH = Math.ceil(size * 1.6), pad = 12, add = (tag, attrs, parent, text) => {
-    const el = document.createElementNS(NS, tag);
-    for (const k in attrs) el.setAttribute(k, attrs[k]);
-    if (text !== undefined) el.textContent = text;
-    return parent.appendChild(el);
-  };
-  const width = t => [...winAnsi(t)].reduce((w, ch) => w + glyphW(ch.charCodeAt(0), false, false), 0) * size / 1000;
-  let x = pad, y = top;
-  for (const k of kinds) {
-    const key = $("legend").querySelector(`[data-hide="${k}"]`), cs = getComputedStyle(key), words = key.textContent.trim(), w = 20 + width(words);
-    if (x > pad && x + w > W - pad) { x = pad; y += rowH; }
-    const g = add("g", {"data-legend": k}, svg), mid = y + rowH / 2, mark = key.querySelector("i, line, .dot"), ms = getComputedStyle(mark);
-    if (k.startsWith("gap")) {
-      // The key's own dashed half or whole line, 16 tall as on the page, centred on the row.
-      const [y1, y2] = [+mark.getAttribute("y1"), +mark.getAttribute("y2")];
-      add("line", {x1: x + 6, x2: x + 6, y1: mid - 8 + y1, y2: mid - 8 + y2, style: `fill:none;stroke:${ms.stroke};stroke-width:${ms.strokeWidth};stroke-dasharray:${ms.strokeDasharray};stroke-linecap:butt`}, g);
-    } else if (k === "modified") add("circle", {cx: x + 6, cy: mid, r: 2.55, style: `fill:${ms.backgroundColor};stroke:none`}, g);
-    else add("line", {x1: x, x2: x + 12, y1: mid, y2: mid, style: `fill:none;stroke:${ms.backgroundColor};stroke-width:3;stroke-linecap:round`}, g);
-    add("text", {x: x + 18, y: mid + size * 0.35, style: `fill:${cs.color};stroke:none;font-family:${cs.fontFamily};font-size:${size}px;font-weight:400`}, g, words);
-    x += w + 18;
-  }
-  return y + rowH + 6;
-}
-function figure() {
-  const root = document.documentElement, theme = root.getAttribute("data-theme"), src = $("plot");
-  root.setAttribute("data-theme", "light");
-  const out = src.cloneNode(true), from = [src, ...src.querySelectorAll("*")], to = [out, ...out.querySelectorAll("*")];
-  const classes = from.map(el => new Set(el.classList)), kinds = Object.keys(FIG_LEGEND).filter(k => classes.some(FIG_LEGEND[k]));
-  // The pulse that asks for letters is an invitation, not data, so the saved figure leaves it out, and so are the
-  // keyboard cursor and the hover highlight, where the pointer or the arrow keys happen to be: the 2026-11-11 audit found
-  // both saved, marks no legend names. Each is found by its class, so before the classes are stripped.
-  const UI_ONLY = ["rpulse", "grab", "kcur", "hov", "hovres"];
-  const invites = to.filter((el, k) => UI_ONLY.some(c => from[k].classList.contains(c)));
-  from.forEach((el, k) => {
-    // A pulsing mark is saved at the opacity reduced motion shows it at, not at whatever phase the save catches.
-    const cs = getComputedStyle(el), still = ANIMATED.some(c => el.classList.contains(c));
-    to[k].setAttribute("style", FIG_STYLE.map(p => `${p}:${p === "opacity" && still ? "0.6" : cs.getPropertyValue(p)}`).join(";"));
-    to[k].removeAttribute("class");
-  });
-  invites.forEach(el => el.remove());
-  const [, , W, H0] = src.getAttribute("viewBox").split(/\s+/).map(Number);
-  // The legend goes under the plot, which keeps its place and size, and the figure grows to hold it; its colours are
-  // read while the light palette still stands.
-  const H = kinds.length ? figureLegend(out, kinds, W, H0) : H0;
-  if (theme === null) root.removeAttribute("data-theme"); else root.setAttribute("data-theme", theme);
-  for (const a of ["id", "tabindex", "role", "aria-label"]) out.removeAttribute(a);
-  out.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  out.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  out.setAttribute("width", W);
-  out.setAttribute("height", H);
-  return {svg: out, W, H};
-}
-const svgText = f => `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(f.svg)}\n`;
-// Helvetica's widths in 1/1000 em for codes 32 to 126 of WinAnsiEncoding, from Adobe's AFM files
-// phvr8a and phvb8a; Courier is 600 throughout. They place text anchored at its middle or its end.
-const HELV = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556,
-  556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778,
-  722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500,
-  222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
-const HELVB = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556,
-  556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778,
-  722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556,
-  278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
-const WIDE = {0xb7: 278, 0xb1: 584, 0xd7: 584, 0xb2: 333, 0xb3: 333, 0xb9: 333};
-const glyphW = (code, mono, bold) => (mono ? 600 : code >= 32 && code <= 126 ? (bold ? HELVB : HELV)[code - 32] : WIDE[code] || 556);
-/** Text in WinAnsiEncoding, the standard PDF fonts' own: the superscripts and subscripts it lacks
- *  become plain digits and signs, so b5⁺ and H₂O read in any viewer; anything else outside it is "?". */
-function winAnsi(t) {
-  let out = "";
-  for (const ch of t) {
-    const sp = "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(ch), sb = "₀₁₂₃₄₅₆₇₈₉".indexOf(ch);
-    const c = "¹²³".includes(ch) ? ch : sp >= 0 ? String(sp) : sb >= 0 ? String(sb) : ch === "⁺" ? "+" : "⁻−–".includes(ch) ? "-" : ch;
-    const code = c.charCodeAt(0);
-    out += c.length === 1 && code >= 32 && code < 256 && (code < 127 || code >= 160) ? c : "?";
-  }
-  return out;
-}
-/** The figure as a one-page PDF drawn with the standard Helvetica and Courier, so nothing is embedded
- *  and every mark stays a vector: lines, rectangles, circles, paths and text are what the plot holds. */
-function figurePdf(f) {
-  const {svg, W, H} = f, ops = [`1 0 0 -1 0 ${H} cm`], states = new Map();
-  const n = x => String(Math.round(x * 1000) / 1000);
-  const styleOf = el => Object.fromEntries((el.getAttribute("style") || "").split(";").filter(Boolean).map(s => [s.slice(0, s.indexOf(":")).trim(), s.slice(s.indexOf(":") + 1).trim()]));
-  const colourOf = v => { const m = /rgba?\(([^)]*)\)/.exec(v || ""); if (!m) return null; const c = m[1].split(",").map(parseFloat); return {r: c[0] / 255, g: c[1] / 255, b: c[2] / 255, a: c.length > 3 ? c[3] : 1}; };
-  const rgb = c => `${n(c.r)} ${n(c.g)} ${n(c.b)}`;
-  const alpha = (fa, sa) => {
-    if (fa >= 0.999 && sa >= 0.999) return "";
-    const key = `${n(fa)}|${n(sa)}`;
-    if (!states.has(key)) states.set(key, {name: `A${states.size}`, fa, sa});
-    return `/${states.get(key).name} gs `;
-  };
-  const upward = el => { let o = 1; for (let p = el.parentNode; p && p.getAttribute; p = p === svg ? null : p.parentNode) o *= parseFloat(styleOf(p).opacity || "1"); return o; };
-  const pathOps = d => {
-    const out = [], re = /([MmLlHhVvZz])([^MmLlHhVvZz]*)/g;
-    let m, x = 0, y = 0, sx = 0, sy = 0;
-    while ((m = re.exec(d))) {
-      const c = m[1], C = c.toUpperCase(), rel = c !== C, v = (m[2].match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number);
-      if (C === "Z") { out.push("h"); x = sx; y = sy; continue; }
-      for (let i = 0; i < v.length; i += C === "H" || C === "V" ? 1 : 2) {
-        if (C === "H") x = rel ? x + v[i] : v[i];
-        else if (C === "V") y = rel ? y + v[i] : v[i];
-        else { x = rel ? x + v[i] : v[i]; y = rel ? y + v[i + 1] : v[i + 1]; }
-        if (C === "M" && i === 0) { out.push(`${n(x)} ${n(y)} m`); sx = x; sy = y; } else out.push(`${n(x)} ${n(y)} l`);
-      }
-    }
-    return out.join(" ");
-  };
-  const shapeOf = (el, tag) => {
-    const a = k => parseFloat(el.getAttribute(k)) || 0;
-    if (tag === "line") return `${n(a("x1"))} ${n(a("y1"))} m ${n(a("x2"))} ${n(a("y2"))} l`;
-    const p = (u, v) => `${n(u)} ${n(v)}`;
-    if (tag === "rect") {
-      const x = a("x"), y = a("y"), w = a("width"), h = a("height"), r = Math.min(a("rx"), w / 2, h / 2), k = 0.5523 * r;
-      if (w <= 0 || h <= 0) return null;
-      if (r <= 0) return `${p(x, y)} ${p(w, h)} re`;
-      // Rounded corners, as the sequence ladder's boxes have, each a Bezier quarter.
-      return `${p(x + r, y)} m ${p(x + w - r, y)} l ${p(x + w - r + k, y)} ${p(x + w, y + r - k)} ${p(x + w, y + r)} c ` +
-        `${p(x + w, y + h - r)} l ${p(x + w, y + h - r + k)} ${p(x + w - r + k, y + h)} ${p(x + w - r, y + h)} c ` +
-        `${p(x + r, y + h)} l ${p(x + r - k, y + h)} ${p(x, y + h - r + k)} ${p(x, y + h - r)} c ` +
-        `${p(x, y + r)} l ${p(x, y + r - k)} ${p(x + r - k, y)} ${p(x + r, y)} c h`;
-    }
-    if (tag === "path") return pathOps(el.getAttribute("d") || "") || null;
-    if (tag !== "circle" || a("r") <= 0) return null;
-    // A circle as four Bezier quarters.
-    const x = a("cx"), y = a("cy"), r = a("r"), k = 0.5523 * r;
-    return `${p(x + r, y)} m ${p(x + r, y + k)} ${p(x + k, y + r)} ${p(x, y + r)} c ${p(x - k, y + r)} ${p(x - r, y + k)} ${p(x - r, y)} c ` +
-      `${p(x - r, y - k)} ${p(x - k, y - r)} ${p(x, y - r)} c ${p(x + k, y - r)} ${p(x + r, y - k)} ${p(x + r, y)} c h`;
-  };
-  const textOp = (el, st, fill, fa) => {
-    const raw = [...el.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join("");
-    if (!raw.trim()) return;
-    const t = winAnsi(raw), size = parseFloat(st["font-size"]) || 10;
-    const mono = /mono|courier|menlo|consolas/i.test(st["font-family"] || ""), bold = parseInt(st["font-weight"], 10) >= 600;
-    let w = 0;
-    for (const ch of t) w += glyphW(ch.charCodeAt(0), mono, bold);
-    w *= size / 1000;
-    const anchor = el.getAttribute("text-anchor"), dx = anchor === "middle" ? -w / 2 : anchor === "end" ? -w : 0;
-    const x = parseFloat(el.getAttribute("x")) || 0, y = parseFloat(el.getAttribute("y")) || 0;
-    const rot = /rotate\(\s*([-\d.]+)[\s,]+([-\d.]+)[\s,]+([-\d.]+)\s*\)/.exec(el.getAttribute("transform") || "");
-    const ang = rot ? +rot[1] * Math.PI / 180 : 0, cx = rot ? +rot[2] : 0, cy = rot ? +rot[3] : 0, co = Math.cos(ang), si = Math.sin(ang);
-    // Glyphs stand upright against the page's flipped y, then turn with the one rotate(a cx cy) the plot uses.
-    const ex = co * (x + dx - cx) - si * (y - cy) + cx, ey = si * (x + dx - cx) + co * (y - cy) + cy;
-    const font = mono ? (bold ? "F4" : "F3") : bold ? "F2" : "F1";
-    ops.push(`q ${alpha(fa, 1)}${rgb(fill)} rg BT /${font} ${n(size)} Tf ${n(co)} ${n(si)} ${n(si)} ${n(-co)} ${n(ex)} ${n(ey)} Tm (${t.replace(/[\\()]/g, s => "\\" + s)}) Tj ET Q`);
-  };
-  for (const el of svg.querySelectorAll("*")) {
-    const tag = el.tagName.toLowerCase(), st = styleOf(el);
-    // display is not inherited, so a hidden group is found by looking upward; visibility is.
-    if (tag === "g" || tag === "title" || el.closest('[style*="display:none"]') || st.visibility === "hidden") continue;
-    const o = parseFloat(st.opacity || "1") * upward(el);
-    const fill = st.fill && st.fill !== "none" ? colourOf(st.fill) : null, stroke = st.stroke && st.stroke !== "none" ? colourOf(st.stroke) : null;
-    const fa = fill ? fill.a * parseFloat(st["fill-opacity"] || "1") * o : 0, sa = stroke ? stroke.a * parseFloat(st["stroke-opacity"] || "1") * o : 0;
-    if (tag === "text") { if (fill && fa > 0) textOp(el, st, fill, fa); continue; }
-    const geom = shapeOf(el, tag), doFill = !!fill && fa > 0 && tag !== "line", doStroke = !!stroke && sa > 0;
-    if (!geom || (!doFill && !doStroke)) continue;
-    let s = `q ${alpha(doFill ? fa : 1, doStroke ? sa : 1)}`;
-    if (doFill) s += `${rgb(fill)} rg `;
-    if (doStroke) {
-      const dash = (st["stroke-dasharray"] || "none") === "none" ? [] : st["stroke-dasharray"].split(/[\s,]+/).map(parseFloat).filter(Number.isFinite);
-      s += `${rgb(stroke)} RG ${n(parseFloat(st["stroke-width"]) || 1)} w [${dash.map(n).join(" ")}] 0 d ${({round: 1, square: 2})[st["stroke-linecap"]] || 0} J `;
-    }
-    ops.push(`${s}${geom} ${doFill && doStroke ? "B" : doFill ? "f" : "S"} Q`);
-  }
-  const content = ops.join("\n"), gsl = [...states.values()];
-  const fonts = [["F1", "Helvetica"], ["F2", "Helvetica-Bold"], ["F3", "Courier"], ["F4", "Courier-Bold"]];
-  const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents 4 0 R /Resources << /Font << ${fonts.map(([k], i) => `/${k} ${5 + i} 0 R`).join(" ")} >> ` +
-      `/ExtGState << ${gsl.map((g, i) => `/${g.name} ${9 + i} 0 R`).join(" ")} >> >> >>`,
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-    ...fonts.map(([, base]) => `<< /Type /Font /Subtype /Type1 /BaseFont /${base} /Encoding /WinAnsiEncoding >>`),
-    ...gsl.map(g => `<< /Type /ExtGState /ca ${n(g.fa)} /CA ${n(g.sa)} >>`)];
-  // Every character here is one byte, so string lengths are the byte offsets the cross-reference needs.
-  let pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
-  const at = objs.map((o, i) => { const off = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return off; });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(o => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
-  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Uint8Array.from(pdf, ch => ch.charCodeAt(0));
-}
+// The plot as it stands, through the draw block's figureOf.
+const figure = () => figureOf($("plot"), $("legend"));
 const figName = ext => `spectrum_${S.cur + 1}_${((S.specs[S.cur].pep || {}).seq || "record").replace(/[^A-Za-z0-9]/g, "")}.${ext}`;
 async function saveFigure(ext) {
   if (!geo) return;
@@ -9938,5 +9999,50 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && S.toneList
 document.addEventListener("click", e => { if (S.toneList && !(e.target.closest && e.target.closest('[data-act="tones"], .tonelist'))) closeToneList(false); });
 
 new ResizeObserver(() => { if (S.specs.length) { renderPlot(); renderDeck(); renderInspect(); } }).observe($("plotwrap"));
-load($("example-mgf").textContent, "example");
+
+/* ---------- a spectrum opened from a run report's link ---------- */
+// The run report's Inspect button opens this page at "#inspect=" and base64url of UTF-8 JSON, {v: 1, source, mgf, cfg,
+// verdict, page}: one record, the judging job's settings and verdict, and the page build it judged with (D-F107). The
+// link is read as a dropped file is: what it holds reaches the page only escaped, and one it cannot read opens the
+// example set and says why.
+const LINK = "#inspect=";
+// Each setting the link may carry, by S.cfg's name, as the control's id and what that control accepts. A value it does
+// not accept leaves the control as it was: a range input would take an unreadable one as its midpoint, 15%, and an
+// unknown tolerance unit would leave readCfg no range to clamp to.
+const linkNumber = v => typeof v === "number" && Number.isFinite(v), linkKey = keys => v => typeof v === "string" && Object.hasOwn(keys, v);
+const LINK_SETTINGS = {thresholdPct: ["thr", linkNumber], prominentPct: ["prom", linkNumber], tol: ["tol", linkNumber],
+  tolUnit: ["tolUnit", linkKey(UNIT_RANGE)], nearlyPct: ["nearly", linkNumber], coverMode: ["covMode", linkKey(COVER_MODES)],
+  majorGap: ["major", linkNumber]};
+function readLink(hash) {
+  if (!String(hash).startsWith(LINK)) return null;
+  let link;
+  try {
+    const b64 = hash.slice(LINK.length).replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
+    link = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+  } catch (e) { return {problem: "interface.link.unreadable"}; }
+  if (!link || link.v !== 1) return {problem: "interface.link.version"};
+  if (typeof link.mgf !== "string" || !parseMgf(link.mgf).length) return {problem: "interface.link.empty"};
+  return link;
+}
+function openLink(link) {
+  const source = typeof link.source === "string" && link.source.trim() ? link.source.trim().slice(0, 200) : tx("interface.link.source");
+  load(link.mgf, source);
+  const cfg = link.cfg && typeof link.cfg === "object" ? link.cfg : {};
+  for (const [key, [id, accepts]] of Object.entries(LINK_SETTINGS)) if (accepts(cfg[key])) $(id).value = String(cfg[key]);
+  readCfg();
+  const said = Object.hasOwn(OUTCOMES, link.verdict) ? OUTCOMES[link.verdict] : tx("interface.link.verdict.unknown");
+  const s = S.specs[S.cur], now = s.error ? null : assessment().modelOutcome;
+  const parts = [txh("interface.link.opened", {source, verdict: said})];
+  if (now) parts.push(now === link.verdict ? txh("interface.link.same") : txh("interface.link.differs", {now: OUTCOMES[now]}));
+  if (typeof link.page === "string" && link.page !== RELEASE.build) parts.push(txh("interface.link.build", {page: link.page.slice(0, 40), build: RELEASE.build}));
+  banner(`${S.bannerHtml} ${parts.join(" ")}`, !!s.error);
+}
+{
+  const link = readLink(globalThis.location ? location.hash : "");
+  if (link && !link.problem) openLink(link);
+  else {
+    load($("example-mgf").textContent, "example");
+    if (link) banner(txh(link.problem), true);
+  }
+}
 </script>

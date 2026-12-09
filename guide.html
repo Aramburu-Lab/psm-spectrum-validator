@@ -54,19 +54,11 @@ h1{font-size:21px;line-height:1.2;margin:0}
 .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:16px}
-.choice{display:flex;flex-direction:column;gap:3px;padding:14px 16px;text-align:left;border:1px solid var(--line-strong);
-  border-radius:10px;background:var(--surface)}
-.choice:hover{border-color:var(--b)}
-.choice[aria-pressed="true"]{border-color:var(--b);box-shadow:inset 0 0 0 1px var(--b)}
-.choice strong{font-size:17px}
-.choice span{color:var(--muted);font-size:15px}
-.tag{align-self:flex-start;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);
-  font-size:13px;font-style:normal}
 .field{display:block;margin:14px 0}
 .field b{display:block;margin-bottom:4px}
-.field input{box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;
+.field input,.field select{box-sizing:border-box;width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;
   background:var(--surface);font-family:var(--mono);font-size:15px}
+.field select{font-family:inherit;font-size:16px}
 .field .hint{display:block;margin-top:4px}
 table{border-collapse:collapse;margin:6px 0 14px;font-size:15.5px}
 th,td{padding:6px 14px 6px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
@@ -171,7 +163,7 @@ var GuideCore = (() => {
       body: () => "<p>The export reads your search's results and spectra files, so it runs on the computer that holds them.</p>",
       choices: [{value: "windows", label: "On a Windows computer"}, {value: "mac", label: "On a Mac"},
         {value: "linux", label: "On a Linux computer"},
-        {value: "server", label: "On a Linux server or cluster", note: "One you log in to with ssh."}],
+        {value: "server", label: "On a Linux server or cluster", note: "one you log in to with ssh."}],
       // A server has the Python route only; leaving it asks for the route again.
       apply: (s, os) => ({...s, os, route: os === "server" ? "python" : s.os === "server" ? null : s.route})},
     {id: "download", when: desktop, title: "Download the tool",
@@ -180,7 +172,7 @@ var GuideCore = (() => {
       body: () => `<p>Log in to the server and run these two lines. They download the tool into a folder named <code>${DIR}</code> and go into it.</p>${code("download_server")}${KEEP_OPEN}`},
     {id: "route", kind: "choice", key: "route", when: desktop, title: "How will you run the export?",
       body: () => "<p>Both ways run the same script and write the same file.</p>",
-      choices: [{value: "docker", label: "With Docker", note: "One program to install, and no Python. Best if you do not use Python."},
+      choices: [{value: "docker", label: "With Docker", note: "one program to install, and no Python. Best if you do not use Python."},
         {value: "python", label: "With Python", note: "Python 3.10 or newer. Best if you already use it."}]},
     {id: "docker_install", when: docker, title: "Install Docker and start it",
       body: s => s.os === "linux"
@@ -217,7 +209,7 @@ ${field("match", "Proteins", "A regular expression, matched against the Protein 
 <tr><td>a few proteins</td><td>their accessions joined by <code>|</code>, such as <code>P02769|Q9Y6K9</code></td></tr>
 <tr><td>the entries your FASTA marks with a tag in their header</td><td>the tag, such as <code>novel</code></td></tr>
 <tr><td>every protein</td><td>nothing</td></tr></table>
-${hint("The export takes the best-scoring PSM of each peptide, at most 3 peptides per protein and 500 spectra in all.")}`},
+${hint("The export takes the best-scoring PSM of each peptide, at most 3 peptides per protein and 1,000 spectra in all.")}`},
     {id: "export", title: "Export the spectra",
       body: () => `<p>Run this command. It writes <code>spectra.mgf</code> into the tool's folder, the one this terminal is in.</p>${code("export")}${hint("It counts every PSM it left out and why, and ends with <code>[export-mgf] wrote</code> and the file's name. When no spectrum survives, it writes no file and says why.")}${TROUBLE}`},
     // Controls with no pattern would be every protein, the opposite of trusted ones; Skip is there instead.
@@ -286,14 +278,17 @@ ${code("controls")}${hint("It writes <code>controls.mgf</code> beside <code>spec
   function fill(st) {
     card.querySelectorAll("pre[data-cmd]").forEach(pre => { pre.innerHTML = flagsWhole(C.command(pre.dataset.cmd, s)); });
     const done = card.querySelector("[data-act=done]");
-    if (done) done.disabled = Boolean(st.ready && !st.ready(s));
+    if (done) done.disabled = st.kind === "choice" ? !s[st.key] : Boolean(st.ready && !st.ready(s));
   }
   function render() {
     const st = C.step(at);
-    const choices = st.kind === "choice" ? `<div class="choices">${st.choices.map(c =>
-      `<button type="button" class="choice" data-value="${c.value}" aria-pressed="${s[st.key] === c.value}"><strong>${c.label}</strong>${
-        c.value === here ? '<em class="tag">This computer</em>' : ""}${c.note ? `<span>${c.note}</span>` : ""}</button>`).join("")}</div>` : "";
-    const actions = {choice: "", end: '<button type="button" class="btn primary" data-act="restart">Start over</button>',
+    // A choice is one dropdown, and Next moves on: a closed dropdown can change on an arrow key, so a change alone never
+    // leaves the step. Its notes stay in sight under it, as they were on the buttons.
+    const choices = st.kind === "choice" ? `<div class="field"><select data-choose aria-label="${st.title}">${
+      s[st.key] ? "" : '<option value="" selected disabled>Choose one</option>'}${st.choices.map(c =>
+      `<option value="${c.value}"${s[st.key] === c.value ? " selected" : ""}>${c.label}${c.value === here ? " (this computer)" : ""}</option>`).join("")}</select></div>${
+      st.choices.filter(c => c.note).map(c => `<p class="hint"><strong>${c.label}</strong>: ${c.note}</p>`).join("")}` : "";
+    const actions = {choice: '<button type="button" class="btn primary" data-act="done">Next</button>', end: '<button type="button" class="btn primary" data-act="restart">Start over</button>',
       optional: `<button type="button" class="btn primary" data-act="done">I've done it</button><button type="button" class="btn" data-act="skip">${st.skip}</button>`}[st.kind]
       ?? '<button type="button" class="btn primary" data-act="done">I\'ve done it</button>';
     card.innerHTML = `<h2 tabindex="-1">${st.title}</h2>${st.body(s)}${choices}<div class="actions">${actions}</div>`;
@@ -310,6 +305,12 @@ ${code("controls")}${hint("It writes <code>controls.mgf</code> beside <code>spec
     card.querySelector("h2").focus();
   }
 
+  card.addEventListener("change", e => {
+    if (!e.target.matches("[data-choose]")) return;
+    s = C.choose(s, at, e.target.value);
+    save();
+    fill(C.step(at));
+  });
   card.addEventListener("click", async e => {
     const btn = e.target.closest("button");
     if (!btn) return;
@@ -322,8 +323,7 @@ ${code("controls")}${hint("It writes <code>controls.mgf</code> beside <code>spec
         btn.textContent = "Selected";
       }
       setTimeout(() => { btn.textContent = "Copy"; }, 1600);
-    } else if (btn.dataset.value) go(C.next(s = C.choose(s, at, btn.dataset.value), at));
-    else if (btn.dataset.act === "restart") { s = {}; trail = []; at = C.first(s); save(); render(); }
+    } else if (btn.dataset.act === "restart") { s = {}; trail = []; at = C.first(s); save(); render(); }
     else if (btn.dataset.act) { if (at === "controls") s = {...s, controls: btn.dataset.act === "done"}; go(C.next(s, at)); }
   });
   back.addEventListener("click", () => { if (trail.length) { at = trail.pop(); save(); render(); } });

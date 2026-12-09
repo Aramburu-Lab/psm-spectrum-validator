@@ -17,7 +17,7 @@ import os
 import re
 import warnings
 
-from psm_spectrum import AA, H2O, SELFTEST_MASS_TOL, mzml_reader, write_mzml
+from psm_spectrum import AA, H2O, MZML_ID, SELFTEST_MASS_TOL, mzml_reader, write_mzml
 
 INDEX_FALLBACK = "Could not extract the embedded offset index"
 
@@ -327,6 +327,10 @@ PSMS = (
         _A,
     ),
 )
+# A real psm.tsv fills Calibrated Observed M/Z on every row. Here two rows carry one, a step off
+# their Observed M/Z, so a PEPMASS read from the wrong column shows; the rest have none, and
+# fall back to the Observed M/Z or, without that, the Calculated one.
+CALIBRATED = {"MDKNELVQK": "581.7925", "VADLTNSFEK": "562.2852"}
 SCANS = (
     (101, [401.28707, 175.11895, 288.20301], [50.0, 1000.0, 250.5]),
     (102, [147.1128, 262.1397], [10.0, 20.0]),
@@ -349,6 +353,7 @@ def write_tree(tmp, manifest):
         for psm in PSMS:
             row = dict(zip(_FIELDS, psm, strict=True))
             row["Protein ID"] = row["Protein"] + " label=x class=y OS=Example organism"
+            row["Calibrated Observed M/Z"] = CALIBRATED.get(row["Peptide"], "")
             fh.write("\t".join(row.get(c, "") for c in PSM_HEADER) + "\n")
         fh.write("\nrunA.00109.00109.2\tMDKNEL")  # a blank line, then a file cut mid-write
     return work, data
@@ -370,7 +375,7 @@ def check_index(path):
             index = dict(reader.index["spectrum"])
     assert len(index) == len(SCANS), index
     for i, (scan, _mz, _inten) in enumerate(SCANS):
-        sid = f"controllerType=0 controllerNumber=1 scan={scan}"
+        sid = MZML_ID.format(scan)
         assert raw.startswith(f'<spectrum index="{i}" id="{sid}"'.encode(), index[sid]), sid
 
 
@@ -397,13 +402,13 @@ def check_mgf_records(out, counts, work, extra=frozenset()):
     want = {  # title -> (SEQ, PEPMASS, PROTEIN, peaks, first peak)
         "runA.00101.00101.2": (
             "[+42.0106]-M[+15.9949]DKNELVQK",
-            581.7931,
+            581.7925,
             "XORF01762",
             3,
             (175.11895, 1000.0),
         ),
         "runA.00104.00104.2": ("GDDGAHSINEK", 571.7572, "GENE04300", 4, (120.0, 1.0)),
-        "runA.00102.00102.2": ("VADLTNSFEK", 562.2854, "XORF01762", 2, (147.1128, 10.0)),
+        "runA.00102.00102.2": ("VADLTNSFEK", 562.2852, "XORF01762", 2, (147.1128, 10.0)),
         "runA.00107.00107.2": ("IEEDGEVR", 473.7290, "XORF01762", 3, (175.11895, 300.0)),
     }
     # Any header line pyteomics took for a param would show up here as an extra key.
@@ -421,6 +426,7 @@ def check_mgf_records(out, counts, work, extra=frozenset()):
     odd = {
         "runA.00102.00102.2": keys - {"rtinseconds"},
         "runA.00104.00104.2": keys | {"pepmass_source", "matched_in"},
+        "runA.00107.00107.2": keys | {"pepmass_source"},
     }
     # Keyed by peptide as well: a DDA+ spectrum carries a PSM per rank.
     calc = {(p[0], p[1]): float(p[6]) for p in PSMS if p[0] in want}
@@ -445,7 +451,8 @@ def check_mgf_records(out, counts, work, extra=frozenset()):
         "Calculated M/Z",
         "Mapped Proteins only",
     ), spectra[1]
+    assert spectra[3]["params"]["pepmass_source"] == "Observed M/Z", spectra[3]
     assert f"# export_mgf.py from {work.replace('=', '%3D')}\n" in text, text
-    assert "\n# --match XORF\n# --per-protein 3, --max-spectra 500, " in text, text
+    assert "\n# --match XORF\n# --per-protein 3, --max-spectra 1000, " in text, text
     assert all(s["params"].get("rank", 1) in (1, "1") for s in spectra), spectra
     assert counts["PROBABILITY from psm.tsv column Probability"] == len(want)

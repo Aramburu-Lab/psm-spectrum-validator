@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # /// codebase-meta
 # exempt: >-
-#   One PSM's peptide and its scan, for report_spectra and export_mgf: residue masses, the
+#   One PSM's peptide and its scan, for export_mgf and validate_spectra: residue masses, the
 #   modification parse and mass check, and the run's mzML found, read and, for a reader probe or
-#   a fixture, written. Split out of report_spectra so that export_mgf needs none of the
-#   report's drawing. Reads only the mzML it is given and the PSI-MS vocabulary psims ships,
+#   a fixture, written. Split out of the report's old spectrum section so that export_mgf needed
+#   none of its drawing. Reads only the mzML it is given and the PSI-MS vocabulary psims ships,
 #   never the network; writes only the path it is given.
 # ///
 """One PSM's peptide, checked against FragPipe's own mass, and its scan in the run's mzML.
 
-report_spectra draws these PSMs and export_mgf writes them as MGF. Both read the peptide, the
+export_mgf writes these PSMs as MGF and validate_spectra judges them. Both read the peptide, the
 mass check and the scan here, so the two never disagree about the same PSM.
 
 Correctness decisions, each of which was a real trap:
@@ -32,6 +32,7 @@ import os
 import re
 import struct
 import sys
+import tempfile
 
 from report_psms import _num, spectrum_parts
 
@@ -65,6 +66,7 @@ MASS_CHECK_TOL = 0.01  # Da; reconstructed vs FragPipe's own Calculated Peptide 
 SELFTEST_MASS_TOL = 0.001
 MZML_SUFFIX = "_uncalibrated.mzML"  # what MSFragger writes beside each Thermo .raw input
 MZML_NAMES = (MZML_SUFFIX, ".mzML")  # looked for in this order in each folder, after <run>
+MZML_ID = "controllerType=0 controllerNumber=1 scan={}"  # a Thermo scan's id from MSFragger 4.4
 PSI_MS_URI = "http://purl.obolibrary.org/obo/ms/psi-ms.obo"  # psims maps it to its own copy
 
 
@@ -96,6 +98,28 @@ def parse_mods(peptide, assigned):
 def peptide_mass(res, nterm, cterm):
     """Neutral monoisotopic mass of the modified peptide."""
     return sum(res) + H2O + nterm + cterm
+
+
+def proforma(pep, res, nterm, cterm):
+    """ProForma 2 with signed 4-decimal deltas, read off parse_mods' output.
+
+    Args:
+        pep: Bare peptide sequence.
+        res: Per-residue masses with their modifications added, from parse_mods.
+        nterm: N-terminal delta.
+        cterm: C-terminal delta.
+
+    Returns:
+        The ProForma string. A delta is a residue's mass minus the bare residue,
+        so two modifications on one residue arrive already summed into one bracket.
+    """
+    out = [f"[{nterm:+.4f}]-"] if round(nterm, 4) else []
+    for aa, mass in zip(pep, res, strict=True):
+        delta = mass - AA[aa]
+        out.append(f"{aa}[{delta:+.4f}]" if round(delta, 4) else aa)
+    if round(cterm, 4):
+        out.append(f"-[{cterm:+.4f}]")
+    return "".join(out)
 
 
 def _validated_psm(row):
@@ -142,7 +166,7 @@ def _spectrum_key(index_keys, scan):
     """
     sample = next(iter(index_keys), "")
     if sample.startswith("controllerType"):
-        return f"controllerType=0 controllerNumber=1 scan={scan}"
+        return MZML_ID.format(scan)
     return f"scan={scan}"
 
 
@@ -238,12 +262,14 @@ def _spectrum(i, sid, mz, inten):
     )
 
 
-def write_mzml(path, scans):
-    """Indexed mzML with MSFragger 4.4 ids; every offset is counted in bytes, not characters.
+def write_mzml(path, scans, ids=MZML_ID):
+    """Indexed mzML, every offset counted in bytes, not characters.
 
     Args:
         path: The file to write.
         scans: [(scan number, m/z values, intensities)] of MS2 scans, in file order.
+        ids: Each spectrum's id, its scan number at {}: MSFragger 4.4's by default, "scan={}"
+            for the plain ids of an older one, the other branch of _spectrum_key.
     """
     body = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
@@ -253,7 +279,7 @@ def write_mzml(path, scans):
     ).encode()
     offsets = []
     for i, (scan, mz, inten) in enumerate(scans):
-        sid = f"controllerType=0 controllerNumber=1 scan={scan}"
+        sid = ids.format(scan)
         offsets.append((sid, len(body)))
         body += _spectrum(i, sid, mz, inten).encode()
     body += b"</spectrumList></run>\n</mzML>\n"
@@ -267,3 +293,27 @@ def write_mzml(path, scans):
     body += hashlib.sha1(body).hexdigest().encode() + b"</fileChecksum>\n</indexedmzML>\n"
     with open(path, "wb") as fh:
         fh.write(body)
+
+
+def require_mzml_reader():
+    """Stop unless this Python's pyteomics can open an indexed mzML.
+
+    read_spectrum turns every failure into "no spectrum", which is right for one bad
+    scan in the report. Here a missing pyteomics, or pyteomics 5 without psims, would
+    be counted as every scan unreadable and blamed on the mzML. The probe is a
+    one-scan file write_mzml writes, opened the way every scan is, so a run reads
+    no fixture and the network is no more asked here than for a scan.
+    """
+    script = os.path.basename(sys.argv[0]) or "psm_spectrum"
+    try:
+        from pyteomics import auxiliary, mzml  # noqa: PLC0415  optional, as in read_spectrum
+    except ImportError as exc:
+        sys.exit(f"{script}: {sys.executable} cannot import pyteomics.mzml: {exc}")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "probe.mzML")
+        write_mzml(path, [(1, [100.0], [1.0])])
+        try:
+            with mzml_reader(path, mzml):
+                pass
+        except auxiliary.PyteomicsError as exc:
+            sys.exit(f"{script}: {sys.executable} cannot read mzML: {exc}")

@@ -3,7 +3,7 @@
 # exempt: >-
 #   How to read a protein identifier: the accession, gene and description behind whatever the
 #   search tool wrote. Pure parsing, no I/O. Imported by run_report, report_fasta, report_groups,
-#   report_quant and report_spectra; writes nothing.
+#   report_quant and report_psms; writes nothing.
 # ///
 """One rule for reading a protein identifier, because two rules do not join.
 
@@ -24,7 +24,10 @@ carries one case from each of those databases.
 """
 
 MIN_ACC_PARTS = 2  # sp|P12345|NAME -> the accession is field 2
-DB_TAGS = ("sp", "tr", "rs")
+# nc| is the ncORF session's microprotein tag (nc|NC<16 hex>|NC<16 hex>_CANAL), which Philosopher
+# does not know, so it writes the whole header as the id: read through here it is the NC<16 hex>
+# the database's per-locus tables call protein_id, the same in every database that holds it.
+DB_TAGS = ("sp", "tr", "rs", "nc")
 DECOY_PREFIXES = ("rev_", "decoy_")
 # Philosopher's database --contamprefix writes it before each cRAP header (dat.go lines 344 to 346).
 # Its own psm.tsv and protein.tsv test the same prefix for Is Contaminant (psm.go line 160).
@@ -182,6 +185,9 @@ def _selftest_headers():
     assert fasta_accession("sp|P05109|S10A8_HUMAN") == "P05109"
     assert fasta_accession("alt|pid=7|sc=ATG|x") == "alt|pid=7|sc=ATG|x"
     assert fasta_accession("contam_sp|P00761|TRYP_PIG").startswith("contam")
+    # A v5 microprotein, as Philosopher writes its whole header into the id column.
+    nc = "nc|NC662B8A4639FFD0EC|NC662B8A4639FFD0EC_CANAL Uncharacterized protein OS=C PE=4 SV=1"
+    assert fasta_accession(nc) == "NC662B8A4639FFD0EC", fasta_accession(nc)
     assert is_contaminant("contam_sp|P00761|TRYP_PIG") and is_contaminant("rev_contam_sp|P1|X")
     assert not is_contaminant("sp|P00761|TRYP_PIG") and not is_contaminant("rs|XORF00001|X")
     assert is_contaminant_row({"Protein": "contam_sp|P68871|HBB_HUMAN", "Protein ID": "P68871"})
